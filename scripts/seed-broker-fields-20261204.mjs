@@ -6,9 +6,8 @@
  *   node scripts/seed-broker-fields-20261204.mjs --write   เขียนจริง
  *
  * สองหน่วยที่ต้องรู้ก่อนอ่านตัวเลข
- *   EURUSD  เจ้าของกรอกมาเป็น point (0.1 pip) -> หาร 10 แล้วค่อยลง
- *           ยืนยันจาก OEXN 16 = 1.6 และ Dupoin 12 = 1.2 ที่ตรงกับค่าเดิมในระบบ
- *   XAUUSD  เป็น point อยู่แล้ว ลงตรง ๆ  (เราวัด InterStellar เองได้ 32 point ตรงกับที่กรอก)
+ *   เจ้าของกำหนด 4 ธ.ค.: ทั้ง EURUSD และ XAUUSD นับเป็น point ทั้งคู่
+ *   ลงตัวเลขตรงตามที่กรอกมา ไม่แปลงหน่วย — ป้ายบนหน้าเว็บก็เขียน point ทั้งสองแถว
  *
  * สิ่งที่สคริปต์นี้ "ไม่" เขียน
  *   bestFor · notFor · verdict · faq · description  -> เป็นข้อความลาวที่เจ้าของยังจะแก้คำ
@@ -45,28 +44,28 @@ const L = (regulator, country, licenseNo, entity = "", isRepresentative = false)
 //  licAdd   = เพิ่มใบที่ยังไม่มี (เทียบด้วยเลขใบ)
 const DATA = {
   "xm-global": {
-    set: { spreadFrom: 1.6, spreadGoldPoint: 55, newsSpreadCut: true, swapFree: false,
+    set: { spreadFrom: 16, spreadGoldPoint: 55, newsSpreadCut: true, swapFree: false,
            commission: COMMISSION, minDepositUsd: 31,
            laoMinDeposit: "670,000 ກີບ · ປະມານ 31 USD", laoMinWithdraw: "670,000 ກີບ", laoFee: "ບໍ່ມີ",
            //  ເຈົ້າຂອງເລືອກເບີດຽວ 4 ທັນວາ — ເອົາເບີເບລີສ ເພາະລູກຄ້າລາວຢູ່ກັບ XM Global Ltd
            phone: "+501 2236696", email: "support@xm.com" },
   },
   "markets4you": {
-    set: { spreadFrom: 0.9, spreadGoldPoint: 23, newsSpreadCut: true, swapFree: false,
+    set: { spreadFrom: 9, spreadGoldPoint: 23, newsSpreadCut: true, swapFree: false,
            commission: COMMISSION, minDepositUsd: 20,
            laoMinDeposit: "350,000 ກີບ · ປະມານ 20 USD", laoMinWithdraw: "350,000 ກີບ · ປະມານ 20 USD",
            laoFee: "ບໍ່ມີ", phone: "+44 330 027 1824", email: "support@markets4you.com",
            registeredCity: "Road Town, Tortola", registeredIn: "vg" },
   },
   "exness": {
-    set: { spreadFrom: 0.8, spreadGoldPoint: 20, newsSpreadCut: true, swapFree: false,
+    set: { spreadFrom: 8, spreadGoldPoint: 20, newsSpreadCut: true, swapFree: false,
            commission: COMMISSION, minDepositUsd: 20,
            laoMinDeposit: "ປະມານ 20 USD (ທະນາຄານລາວ USD)", laoMinWithdraw: "ປະມານ 20 USD",
            laoFee: "ບໍ່ມີ", email: "support@mail.exness.com" },
     licAdd: [L("BVI FSC", "vg", "2032226", "Exness (VG) Ltd")],
   },
   "interstellar-group": {
-    set: { spreadFrom: 1.8, spreadGoldPoint: 32, newsSpreadCut: true, swapFree: true,
+    set: { spreadFrom: 18, spreadGoldPoint: 32, newsSpreadCut: true, swapFree: true,
            commission: COMMISSION, minDepositUsd: 50,
            laoMinDeposit: "890,000 ກີບ · ປະມານ 50 USD", laoMinWithdraw: "760,000 ກີບ · ປະມານ 35 USD",
            laoFee: "ບໍ່ມີ", phone: "+357 23 020622", email: "support@fisg.com",
@@ -75,12 +74,12 @@ const DATA = {
              L("CySEC", "cy", "166/12"), L("FSCA", "za", "52343")],
   },
   "vantage": {
-    set: { spreadFrom: 2.4, spreadGoldPoint: 35, newsSpreadCut: true, swapFree: false,
+    set: { spreadFrom: 24, spreadGoldPoint: 35, newsSpreadCut: true, swapFree: false,
            commission: COMMISSION, phone: "1300 945 517", email: "support@vantagemarkets.com.au",
            registeredCity: "ຊິດນີ", registeredIn: "au" },
   },
   "iux": {
-    set: { spreadFrom: 0.8, spreadGoldPoint: 14, newsSpreadCut: true, swapFree: false,
+    set: { spreadFrom: 8, spreadGoldPoint: 14, newsSpreadCut: true, swapFree: false,
            commission: COMMISSION, minDepositUsd: 10,
            laoMinDeposit: "200,000 ກີບ · ປະມານ 30 USD", laoMinWithdraw: "50,000 ກີບ · ປະມານ 10 USD",
            laoFee: "ບໍ່ມີ", email: "support@iux.com" },
@@ -88,7 +87,7 @@ const DATA = {
   },
   "oexn": {
     //  ລາຍດຽວທີ່ບໍ່ລົດ Spread ຊ່ວງຂ່າວ
-    set: { spreadFrom: 1.6, spreadGoldPoint: 33, newsSpreadCut: false, swapFree: false,
+    set: { spreadFrom: 16, spreadGoldPoint: 33, newsSpreadCut: false, swapFree: false,
            commission: COMMISSION, minDepositUsd: 10,
            laoMinDeposit: "ປະມານ 10 USD (ທະນາຄານລາວ USD)", laoMinWithdraw: "ປະມານ 10 USD",
            laoFee: "ບໍ່ມີ" },
@@ -97,7 +96,7 @@ const DATA = {
              L("CMA", "", "20200000503"), L("FSRA", "ae", "2025-00187"), L("ASIC", "au", "700450")],
   },
   "dupoin": {
-    set: { spreadFrom: 1.2, spreadGoldPoint: 25, newsSpreadCut: true, swapFree: false,
+    set: { spreadFrom: 12, spreadGoldPoint: 25, newsSpreadCut: true, swapFree: false,
            commission: COMMISSION, minDepositUsd: 10, maxLeverage: "1:1000",
            laoMinDeposit: "250,000 ກີບ · ປະມານ 10 USD", laoMinWithdraw: "250,000 ກີບ", laoFee: "ບໍ່ມີ",
            email: "support@dupoin.com", registeredCity: "Ebene", registeredIn: "mu" },
@@ -107,7 +106,7 @@ const DATA = {
              L("ASIC", "au", "700319", "Dupoin International Pty Ltd")],
   },
   "kvb": {
-    set: { spreadFrom: 1.8, spreadGoldPoint: 30, newsSpreadCut: true, swapFree: false,
+    set: { spreadFrom: 18, spreadGoldPoint: 30, newsSpreadCut: true, swapFree: false,
            commission: COMMISSION, minDepositUsd: 10, maxLeverage: "1:1000",
            laoMinDeposit: "250,000 ກີບ · ປະມານ 10 USD", laoMinWithdraw: "250,000 ກີບ", laoFee: "ບໍ່ມີ",
            email: "support@kvbplus.com", registeredCity: "Ebene Cybercity", registeredIn: "mu" },
@@ -133,7 +132,7 @@ for (const doc of docs) {
   }
 
   n++
-  const bits = [`EURUSD ${patch.spreadFrom} pip`, `XAUUSD ${patch.spreadGoldPoint} point`,
+  const bits = [`EURUSD ${patch.spreadFrom} point`, `XAUUSD ${patch.spreadGoldPoint} point`,
                 patch.newsSpreadCut ? "ລົດຊ່ວງຂ່າວ" : "ບໍ່ລົດຊ່ວງຂ່າວ"]
   if (patch.licenses) bits.push(`ໃບ ${patch.licenses.length} ໃບ`)
   if (d.unset) bits.push(`ລຶບ ${d.unset.join(",")}${doc.phone ? ` (ມີຢູ່: ${doc.phone})` : ""}`)

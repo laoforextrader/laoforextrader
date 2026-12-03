@@ -67,7 +67,8 @@ export interface Broker {
   minDepositUsd?: number
   spreadFrom?: number
   //  ເພີ່ມ 2026-12-03/04 — Spread ວັດຈາກບັນຊີ Standard ເທົ່ານັ້ນ
-  //  spreadFrom ແມ່ນ EURUSD ນັບເປັນ pip · spreadGoldPoint ແມ່ນ XAUUSD ນັບເປັນ point
+  //  ສອງຄູ່ນັບເປັນ point ທັງຄູ່ (ເຈົ້າຂອງກຳນົດ 4 ທັນວາ 2026)
+  //  spreadFrom = EURUSD · spreadGoldPoint = XAUUSD
   spreadGoldPoint?: number
   //  ລົດ Spread ຊ່ວງຂ່າວ — ລົດທຸກລາຍ ຍົກເວັ້ນ OEXN (ເຈົ້າຂອງກຳນົດ 2026-12-04)
   newsSpreadCut?: boolean

@@ -111,7 +111,7 @@ export const brokerSchema = {
       description: "ໃສ່ແຕ່ຕົວເລກ ເຊັ່ນ 31 — ໃຊ້ສຳລັບການຮຽງ ແລະ ກັ່ນຕອງ" },
     //  ເຈົ້າຂອງກຳນົດ 2026-12-03: Spread ວັດຈາກບັນຊີ Standard ເທົ່ານັ້ນ ແລະ ແຍກສອງຄູ່
     //  EURUSD ນັບເປັນ pip · XAUUSD ນັບເປັນ point (ຄືກັບທີ່ຂໍ້ດີ-ຂໍ້ເສຍຂຽນໄວ້ແລ້ວ)
-    { name: "spreadFrom",  title: "Spread EURUSD (pip · ບັນຊີ Standard)", type: "number",
+    { name: "spreadFrom",  title: "Spread EURUSD (point · ບັນຊີ Standard)", type: "number",
       description: "ປະໄວ້ຫວ່າງຖ້າຍັງບໍ່ໄດ້ທົດສອບ — ໜ້າເວັບຈະສະແດງວ່າ “ຍັງບໍ່ມີຂໍ້ມູນ” ແທນການເດົາ" },
     { name: "spreadGoldPoint", title: "Spread XAUUSD (point · ບັນຊີ Standard)", type: "number",
       description: "ເຊັ່ນ 25 — ປະໄວ້ຫວ່າງຖ້າຍັງບໍ່ໄດ້ທົດສອບ" },

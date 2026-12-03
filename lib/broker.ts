@@ -121,9 +121,15 @@ export function minDepositLabel(broker: Broker): string | null {
   return n === null ? null : `$${n}`
 }
 
+/**
+ * Spread ຂອງ EURUSD, ນັບເປັນ point.
+ *
+ * ເຈົ້າຂອງກຳນົດ 4 ທັນວາ 2026: ສອງຄູ່ໃຊ້ໜ່ວຍດຽວກັນ ຄື point ບໍ່ແມ່ນ pip —
+ * ຕົວເລກທີ່ເກັບໄວ້ຈຶ່ງເປັນຕົວເລກດຽວກັບທີ່ວັດຈາກບັນຊີ ບໍ່ຕ້ອງປ່ຽນໜ່ວຍໃນຫົວ.
+ */
 export function spreadLabel(broker: Broker): string | null {
   if (typeof broker.spreadFrom !== "number") return null
-  return `${broker.spreadFrom.toFixed(1)} pip`
+  return `${broker.spreadFrom} point`
 }
 
 /**
