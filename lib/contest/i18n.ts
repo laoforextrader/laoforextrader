@@ -26,9 +26,9 @@ export function pickLang(v: unknown): Lang {
  * <html class="dark"> and dropped the whole contest page back to the light
  * palette. The month names below are CLDR's own, lifted from Node's ICU.
  *
- * Dates are read in UTC on purpose: the round's own times are stored in UTC
- * and the schedule is labelled "broker server time", so the reader's machine
- * clock must not shift the day.
+ * Dates are shifted to Lao time (UTC+7) before being read, then read with
+ * getUTC* so that the server and the browser still agree digit for digit.
+ * The reader's own machine clock must never move the day; only Laos does.
  */
 const MONTHS: Record<Lang, string[]> = {
   lo: ["ມ.ກ.", "ກ.ພ.", "ມ.ນ.", "ມ.ສ.", "ພ.ພ.", "ມິ.ຖ.", "ກ.ລ.", "ສ.ຫ.", "ກ.ຍ.", "ຕ.ລ.", "ພ.ຈ.", "ທ.ວ."],
@@ -36,9 +36,23 @@ const MONTHS: Record<Lang, string[]> = {
   en: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
 }
 
+/** Vientiane is UTC+7 all year — Laos has never run daylight saving. */
+export const LAO_SHIFT_MS = 7 * 60 * 60 * 1000
+export const LAO_TZ = "Asia/Vientiane"
+
+/** A date and the time of day, both in Lao time. Same hydration rules. */
+export function shortDayTime(iso: string | undefined, lang: Lang): string {
+  if (!iso) return "\u2014"
+  const d = new Date(Date.parse(iso) + LAO_SHIFT_MS)
+  if (Number.isNaN(d.getTime())) return "\u2014"
+  const hh = String(d.getUTCHours()).padStart(2, "0")
+  const mm = String(d.getUTCMinutes()).padStart(2, "0")
+  return `${d.getUTCDate()} ${MONTHS[lang][d.getUTCMonth()]} ${hh}:${mm}`
+}
+
 export function shortDay(iso: string | undefined, lang: Lang): string {
   if (!iso) return "—"
-  const d = new Date(iso)
+  const d = new Date(Date.parse(iso) + LAO_SHIFT_MS)
   if (Number.isNaN(d.getTime())) return "—"
   return `${d.getUTCDate()} ${MONTHS[lang][d.getUTCMonth()]}`
 }
@@ -64,7 +78,7 @@ const PROSE = {
     prizePool: "Prize pool", poolNote: "Paid in cash within 3 days of the result",
     balance: "Balance", sameForAll: "the same for everyone",
     equity: "Equity", floating: "floating",
-    schedule: "Schedule", serverTime: "broker server time",
+    schedule: "Schedule", serverTime: "Lao time (UTC+7)",
     phRegister: "Registration open", phRegisterNote: "Each account is checked and approved by hand",
     phStart: "Contest starts", phStartNote: "Everyone starts together when the market opens",
     phEnd: "Contest ends", phEndNote: "Market close on the tenth trading day",
@@ -140,6 +154,11 @@ const PROSE = {
     historyTitle: "Contest history", historyLede: "Every round we have run, its winners and who backed it. The numbers are the contestants' own, left exactly as the EAs last reported them.", historyEmpty: "No round has finished yet.", sponsoredBy: "Sponsored by", sponsors: "Sponsors", liveNow: "live order", allRounds: "All rounds",
     days: "d", hours: "h", minutes: "m", seconds: "s",
     waitingEa: "waiting for EA", blown: "account blown", flagged: "under review",
+    notEligible: "not eligible for a prize", ddOver: "drawdown over",
+    fewTrades: "too few orders", fewDays: "too few trading days",
+    ruleHead: "How the winner is decided", ruleProfit: "Most profit wins — among the entries that stay inside both limits",
+    ruleDd: "Maximum drawdown no higher than", ruleMin: "and at least",
+    ruleDays: "days traded", ruleOrders: "orders",
     waPreview: "We will message you on",
     dlOr: "Or download the file yourself",
     dlManual: "Download the EA",
@@ -165,7 +184,7 @@ const PROSE = {
     prizePool: "เงินรางวัลรวม", poolNote: "จ่ายเป็นเงินสดภายใน 3 วันหลังประกาศผล",
     balance: "Balance", sameForAll: "ต้องตั้งให้เหมือนกันทุกคน",
     equity: "Equity", floating: "ลอย",
-    schedule: "ตารางการแข่งขัน", serverTime: "เวลาเซิร์ฟเวอร์โบรก",
+    schedule: "ตารางการแข่งขัน", serverTime: "เวลาลาว (UTC+7)",
     phRegister: "เปิดรับลงทะเบียน", phRegisterNote: "ตรวจบัญชีและอนุมัติทีละคน",
     phStart: "เริ่มแข่ง", phStartNote: "ทุกคนเริ่มพร้อมกันตอนตลาดเปิด",
     phEnd: "จบการแข่งขัน", phEndNote: "ปิดตลาดวันทำการที่สิบ",
@@ -241,6 +260,11 @@ const PROSE = {
     historyTitle: "ประวัติการแข่งขัน", historyLede: "ทุกรอบที่จัดมา ผู้ชนะ และผู้สนับสนุนของรอบนั้น · ตัวเลขเป็นของผู้เข้าแข่งขันเอง ค้างไว้ตามที่ EA รายงานครั้งสุดท้าย", historyEmpty: "ยังไม่มีรอบที่จบ", sponsoredBy: "สนับสนุนโดย", sponsors: "ผู้สนับสนุน", liveNow: "อันดับสด", allRounds: "ทุกรอบ",
     days: "วัน", hours: "ชม.", minutes: "นาที", seconds: "วิ",
     waitingEa: "รอ EA ส่งข้อมูล", blown: "ล้างพอร์ต", flagged: "รอตรวจสอบ",
+    notEligible: "ไม่มีสิทธิ์รับรางวัล", ddOver: "ดรอว์ดาวน์เกิน",
+    fewTrades: "จำนวนไม้ไม่ถึงเกณฑ์", fewDays: "จำนวนวันเทรดไม่ถึงเกณฑ์",
+    ruleHead: "เกณฑ์การตัดสิน", ruleProfit: "ผู้ชนะคือคนที่กำไรมากที่สุด — เฉพาะในกลุ่มที่อยู่ในเกณฑ์ทั้งสองข้อ",
+    ruleDd: "ดรอว์ดาวน์สูงสุดไม่เกิน", ruleMin: "และต้องเทรดอย่างน้อย",
+    ruleDays: "วัน", ruleOrders: "ไม้",
     waPreview: "เราจะส่งข้อความไปที่",
     dlOr: "หรือดาวน์โหลดไฟล์เอง",
     dlManual: "ดาวน์โหลด EA",
@@ -266,7 +290,7 @@ const PROSE = {
     prizePool: "ເງິນລາງວັນລວມ", poolNote: "ຈ່າຍເປັນເງິນສົດ ພາຍໃນ 3 ມື້ຫຼັງປະກາດຜົນ",
     balance: "Balance", sameForAll: "ຕ້ອງຕັ້ງໃຫ້ຄືກັນທຸກຄົນ",
     equity: "Equity", floating: "ລອຍ",
-    schedule: "ຕາຕະລາງການແຂ່ງຂັນ", serverTime: "ເວລາເຊີບເວີໂບຣກ",
+    schedule: "ຕາຕະລາງການແຂ່ງຂັນ", serverTime: "ເວລາລາວ (UTC+7)",
     phRegister: "ເປີດຮັບລົງທະບຽນ", phRegisterNote: "ກວດບັນຊີ ແລະ ອະນຸມັດເທື່ອລະຄົນ",
     phStart: "ເລີ່ມແຂ່ງ", phStartNote: "ທຸກຄົນເລີ່ມພ້ອມກັນຕອນຕະຫຼາດເປີດ",
     phEnd: "ຈົບການແຂ່ງຂັນ", phEndNote: "ປິດຕະຫຼາດມື້ທຳການທີ 10",
@@ -342,6 +366,11 @@ const PROSE = {
     historyTitle: "ປະຫວັດການແຂ່ງຂັນ", historyLede: "ທຸກຮອບທີ່ຈັດມາ ຜູ້ຊະນະ ແລະ ຜູ້ສະໜັບສະໜູນຂອງຮອບນັ້ນ · ຕົວເລກເປັນຂອງຜູ້ເຂົ້າແຂ່ງຂັນເອງ ຄ້າງໄວ້ຕາມທີ່ EA ລາຍງານຄັ້ງສຸດທ້າຍ", historyEmpty: "ຍັງບໍ່ມີຮອບທີ່ຈົບ", sponsoredBy: "ສະໜັບສະໜູນໂດຍ", sponsors: "ຜູ້ສະໜັບສະໜູນ", liveNow: "ອັນດັບສົດ", allRounds: "ທຸກຮອບ",
     days: "ມື້", hours: "ຊມ.", minutes: "ນາທີ", seconds: "ວິ",
     waitingEa: "ລໍ EA ສົ່ງຂໍ້ມູນ", blown: "ລ້າງພອດ", flagged: "ລໍກວດສອບ",
+    notEligible: "ບໍ່ມີສິດຮັບລາງວັນ", ddOver: "Drawdown ເກີນ",
+    fewTrades: "ອໍເດີ້ບໍ່ຄົບເກນ", fewDays: "ວັນເທຣດບໍ່ຄົບເກນ",
+    ruleHead: "ເກນຕັດສິນ", ruleProfit: "ຜູ້ຊະນະ = ກຳໄລສູງສຸດ — ສະເພາະຜູ້ທີ່ຢູ່ໃນເກນທັງສອງຂໍ້",
+    ruleDd: "Drawdown ສູງສຸດບໍ່ເກີນ", ruleMin: "ແລະຕ້ອງເທຣດຢ່າງໜ້ອຍ",
+    ruleDays: "ວັນ", ruleOrders: "ອໍເດີ້",
     waPreview: "ພວກເຮົາຈະສົ່ງຂໍ້ຄວາມໄປທີ່",
     dlOr: "ຫຼື ດາວໂຫຼດໄຟລ໌ເອງ",
     dlManual: "ດາວໂຫຼດ EA",

@@ -11,6 +11,7 @@ export const BROKER_COUNTRIES = [
   { title: "ອາຟຣິກາໃຕ້ (South Africa)", value: "za" },
   { title: "ວານົວຕູ (Vanuatu)", value: "vu" },
   { title: "ໝູ່ເກາະເວີຈິນອັງກິດ (BVI)", value: "vg" },
+  { title: "ເຊນວິນເຊນ ແລະ ເກຣນາດີນ (St Vincent & the Grenadines)", value: "vc" },
   { title: "ມົຣິຊຽສ (Mauritius)", value: "mu" },
   { title: "ສະຫະລັດ (United States)", value: "us" },
   { title: "ຍີ່ປຸ່ນ (Japan)", value: "jp" },
@@ -63,6 +64,11 @@ export const brokerSchema = {
     { name: "rank",         title: "ອັນດັບ",        type: "number" },
     { name: "description",  title: "ຄຳອະທິບາຍ",    type: "text", rows: 4 },
     { name: "laoDeposit",   title: "ຮອງຮັບຝາກເງິນກີບ", type: "boolean", initialValue: false },
+    //  ຍອດຂັ້ນຕ່ຳຂອງຊ່ອງທາງທະນາຄານລາວ — ເປັນ string ເພາະຍອດປ່ຽນໄດ້ ແລະ ອາດເປັນກີບ
+    { name: "laoMinDeposit",  title: "ຝາກຂັ້ນຕ່ຳ ບັນຊີລາວ",  type: "string",
+      description: "ເຊັ່ນ 500,000 ກີບ ຫຼື 50 USD — ປ່ຽນໄດ້ ຈຶ່ງບໍ່ໄດ້ເກັບເປັນຕົວເລກ" },
+    { name: "laoMinWithdraw", title: "ຖອນຂັ້ນຕ່ຳ ບັນຊີລາວ", type: "string" },
+    { name: "laoFee",         title: "ຄ່າທຳນຽມ ບັນຊີລາວ",     type: "string" },
     { name: "featured",     title: "ໃສ່ Sidebar",   type: "boolean", initialValue: false },
     { name: "badge", title: "Badge", type: "object",
       fields: [
@@ -103,8 +109,16 @@ export const brokerSchema = {
     // broker has the number filled in.
     { name: "minDepositUsd", title: "ຝາກຂັ້ນຕ່ຳ (USD, ຕົວເລກ)", type: "number",
       description: "ໃສ່ແຕ່ຕົວເລກ ເຊັ່ນ 31 — ໃຊ້ສຳລັບການຮຽງ ແລະ ກັ່ນຕອງ" },
-    { name: "spreadFrom",  title: "Spread ເລີ່ມຕົ້ນ (pip, EURUSD)", type: "number",
+    //  ເຈົ້າຂອງກຳນົດ 2026-12-03: Spread ວັດຈາກບັນຊີ Standard ເທົ່ານັ້ນ ແລະ ແຍກສອງຄູ່
+    //  EURUSD ນັບເປັນ pip · XAUUSD ນັບເປັນ point (ຄືກັບທີ່ຂໍ້ດີ-ຂໍ້ເສຍຂຽນໄວ້ແລ້ວ)
+    { name: "spreadFrom",  title: "Spread EURUSD (pip · ບັນຊີ Standard)", type: "number",
       description: "ປະໄວ້ຫວ່າງຖ້າຍັງບໍ່ໄດ້ທົດສອບ — ໜ້າເວັບຈະສະແດງວ່າ “ຍັງບໍ່ມີຂໍ້ມູນ” ແທນການເດົາ" },
+    { name: "spreadGoldPoint", title: "Spread XAUUSD (point · ບັນຊີ Standard)", type: "number",
+      description: "ເຊັ່ນ 25 — ປະໄວ້ຫວ່າງຖ້າຍັງບໍ່ໄດ້ທົດສອບ" },
+    //  ເຈົ້າຂອງແກ້ 2026-12-04: ຫົວຂໍ້ນີ້ແມ່ນ "ລົດ Spread ຊ່ວງຂ່າວ" ບໍ່ແມ່ນ "ຖ່າງ"
+    //  ລົດທຸກລາຍ ຍົກເວັ້ນ OEXN — ຫົວຂໍ້ເກົ່າ newsWiden ຖືກລຶບອອກແລ້ວ ບໍ່ເຄີຍຂຶ້ນເວັບ
+    { name: "newsSpreadCut", title: "ລົດ Spread ຊ່ວງຂ່າວ", type: "boolean", initialValue: true,
+      description: "ຕິກໄວ້ = ລົດ Spread ຊ່ວງຂ່າວ · ຕິກອອກສະເພາະລາຍທີ່ບໍ່ລົດ (ປັດຈຸບັນມີ OEXN ລາຍດຽວ)" },
     { name: "spreadNote",  title: "Spread ໝາຍເຫດ", type: "string",
       description: "ເຊັ່ນ: ບັນຊີ Standard · ບັນຊີ Raw" },
     { name: "commission",  title: "ຄ່າຄອມມິດຊັ່ນ", type: "string",

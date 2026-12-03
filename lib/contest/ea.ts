@@ -273,7 +273,15 @@ export async function applyHeartbeat(
     balance: +balance.toFixed(2),
     profit: +profit.toFixed(2),
     profitPct: expected > 0 ? +((profit / expected) * 100).toFixed(2) : 0,
-    maxDDPct: +(p.contest?.maxDDPct ?? 0).toFixed(2),
+    //  The worst ever reported, never the latest.
+    //
+    //  The EA keeps peak equity and max drawdown in memory only, so closing
+    //  and reopening MT5 resets both: peak starts again at the current equity
+    //  and the drawdown it reports drops to zero. Round 1 shows it twice —
+    //  one entry down 100.08% reported a 0.03% drawdown, another down 101.18%
+    //  reported 51.01%. With a drawdown limit deciding the prize, taking the
+    //  latest number would mean a restart wipes the evidence.
+    maxDDPct: Math.max(+(p.contest?.maxDDPct ?? 0).toFixed(2), +(entry.maxDDPct ?? 0)),
     trades: p.contest?.trades ?? 0,
     lots: +(p.contest?.lots ?? 0).toFixed(2),
     openPositions: p.positions?.count ?? 0,

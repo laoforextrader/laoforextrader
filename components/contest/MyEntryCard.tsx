@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react"
 import Link from "next/link"
 import { signIn } from "next-auth/react"
-import { DICT, LANGS, LANG_LABEL, pickLang, type Lang } from "@/lib/contest/i18n"
+import { DICT, LANGS, LANG_LABEL, LAO_SHIFT_MS, LAO_TZ, pickLang, type Lang } from "@/lib/contest/i18n"
 import { Arrow } from "@/components/contest/icons"
 
 // One card: the code, where the entry stands, and the way to the installer.
@@ -88,12 +88,18 @@ export default function MyEntryCard({
             <span className="text-right font-mono">{mtLogin || "—"}</span>
             <span className="text-bk-muted">{lastSeen ? t.meSeen : ""}</span>
             <span className="text-right font-mono text-bk-muted">
-              {lastSeen ? (mounted ? new Date(lastSeen).toLocaleString() : "…") : t.meNoSeen}
+              {lastSeen
+                ? (mounted
+                    ? new Date(lastSeen).toLocaleString("en-GB", { timeZone: LAO_TZ, hour12: false })
+                    : "…")
+                : t.meNoSeen}
             </span>
             {startAt && (
               <>
                 <span className="text-bk-muted">{t.meStarts}</span>
-                <span className="text-right font-mono">{new Date(startAt).toISOString().slice(0, 10)}</span>
+                <span className="text-right font-mono">
+                  {new Date(Date.parse(startAt) + LAO_SHIFT_MS).toISOString().slice(0, 10)}
+                </span>
               </>
             )}
           </div>

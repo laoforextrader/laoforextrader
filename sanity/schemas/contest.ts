@@ -64,6 +64,13 @@ export const contestSchema = {
     { name: "endAt",    title: "ຈົບການແຂ່ງຂັນ",        type: "datetime", validation: (R: any) => R.required() },
     { name: "announceAt", title: "ປະກາດຜົນ",           type: "datetime" },
 
+    //  ເກນຕັດສິນ. ປະລ່ອຍວ່າງ = ບໍ່ມີເກນ (ຮອບ 1 ບໍ່ໄດ້ຕັ້ງ ຈຶ່ງບໍ່ຖືກໃຊ້ຍ້ອນຫຼັງ).
+    //  ຜູ້ຊະນະ = ກຳໄລສູງສຸດ ໃນກຸ່ມທີ່ຜ່ານເກນເຫຼົ່ານີ້.
+    { name: "ddLimitPct", title: "Drawdown ສູງສຸດທີ່ຍອມໄດ້ (%)", type: "number",
+      description: "ວ່າງ = ບໍ່ຈຳກັດ · ເກີນນີ້ = ບໍ່ມີສິດຮັບລາງວັນ (ຍັງຢູ່ໃນຕາຕະລາງ)" },
+    { name: "minTradeDays", title: "ຈຳນວນວັນທີ່ຕ້ອງເທຣດ (ຕ່ຳສຸດ)", type: "number" },
+    { name: "minTrades", title: "ຈຳນວນອໍເດີ້ (ຕ່ຳສຸດ)", type: "number" },
+
     // --- sponsors ---
     // Who paid for the round. Kept on the round rather than site-wide,
     // because the answer changes between rounds and the archive has to keep

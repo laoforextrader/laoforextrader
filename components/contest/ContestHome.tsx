@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from "react"
 import Link from "next/link"
-import { DICT, LANGS, LANG_LABEL, loc, pickLang, shortDay, type Lang } from "@/lib/contest/i18n"
-import type { BoardRow, Contest } from "@/lib/contest/store"
+import { DICT, LANGS, LANG_LABEL, loc, pickLang, shortDay, shortDayTime, type Lang } from "@/lib/contest/i18n"
+import Round2Strip, { useRound2Phase } from "@/components/contest/Round2Strip"
+import type { BoardRow, Contest, ContestLimits } from "@/lib/contest/store"
 import { Trophy, Medal, Clock, Users, Chart, Gift, Info, Arrow, CandleBand } from "@/components/contest/icons"
 import { ContestAvatar, resolveAvatar, type AvatarDef } from "@/components/contest/avatars"
 import Flag from "@/components/contest/Flag"
@@ -60,6 +61,19 @@ const withUnit = (text: string, currency?: string) => {
   const u = currency ? UNIT[currency] : ""
   return u ? `${text} ${u}` : text
 }
+//  The real money behind a cent-account number.
+//
+//  Every contest account is "Standard Cent", so the figure the EA reports is
+//  in cents: 67,152 on the board is 671.52 US dollars. Showing it with no
+//  unit would overstate the account a hundredfold, and the prizes are quoted
+//  in dollars - see section T of EA-FINDINGS-LOG for the whole trap.
+const USD_PER_UNIT: Record<string, number> = { USD: 1, cent: 0.01 }
+const usd0 = (v?: number, currency?: string) => {
+  const k = currency ? USD_PER_UNIT[currency] : undefined
+  if (typeof v !== "number" || !k || k === 1) return null
+  const d = v * k
+  return (d >= 0 ? "+$" : "-$") + Math.abs(d).toLocaleString("en-US", { maximumFractionDigits: 0 })
+}
 const cur0 = (v?: number, currency?: string) =>
   typeof v !== "number" ? "—" : withUnit(round0(v), currency)
 const curSigned0 = (v?: number, currency?: string) =>
@@ -103,7 +117,11 @@ function RankMark({ place }: { place: number }) {
   return <span className="font-mono text-[12px] font-semibold tabular-nums text-bk-muted">{place}</span>
 }
 
-function Podium({ rows, marks, currency }: { rows: BoardRow[]; marks: Map<string, AvatarDef>; currency?: string }) {
+function Podium({ rows: all, marks, currency }: { rows: BoardRow[]; marks: Map<string, AvatarDef>; currency?: string }) {
+  //  Only entries in the running stand on the podium. Without this an entry
+  //  that broke the drawdown limit could take third place on the strength of
+  //  a number the rules already disqualified.
+  const rows = all.filter(r => r.ok !== false)
   if (rows.length < 3) return null
   const cell = (r: BoardRow, place: 1 | 2 | 3) => (
     <div
@@ -154,7 +172,8 @@ function Podium({ rows, marks, currency }: { rows: BoardRow[]; marks: Map<string
  * between the two columns IS the floating loss, which is the number this
  * whole system lives or dies by.
  */
-function Board({ rows, t, slug, currency }: { rows: BoardRow[]; t: any; slug: string; currency?: string }) {
+function Board({ rows, t, slug, currency, limits }:
+  { rows: BoardRow[]; t: any; slug: string; currency?: string; limits?: ContestLimits }) {
   if (!rows.length) {
     return (
       <p className="rounded-bk border border-dashed border-bk-line bg-bk-sunken p-4 text-[12.5px] text-bk-muted">
@@ -163,9 +182,26 @@ function Board({ rows, t, slug, currency }: { rows: BoardRow[]; t: any; slug: st
     )
   }
   const marks = avatarMap(rows)
+  const ddLim = limits?.ddLimitPct
+  //  A full bar means "at the round's limit". With no limit set, keep the old
+  //  scale where half the account fills it.
+  const ddScale = (typeof ddLim === "number" && ddLim > 0) ? 100 / ddLim : 2
   return (
     <>
       <Podium rows={rows} marks={marks} currency={currency} />
+      {/* The rule, where the numbers are - not only on the rules page. */}
+      {typeof ddLim === "number" && ddLim > 0 && (
+        <p className="mb-3 rounded-bk border border-bk-line bg-bk-sunken px-3 py-2 text-[11.5px] text-bk-muted">
+          <b className="text-bk-fg">{t.ruleHead}:</b> {t.ruleProfit}
+          {" — "}{t.ruleDd} <b className="text-bk-fg">{ddLim}%</b>
+          {(limits?.minTradeDays || limits?.minTrades) && <>
+            {" "}{t.ruleMin}{" "}
+            {limits?.minTradeDays ? <b className="text-bk-fg">{limits.minTradeDays} {t.ruleDays}</b> : null}
+            {limits?.minTradeDays && limits?.minTrades ? " / " : ""}
+            {limits?.minTrades ? <b className="text-bk-fg">{limits.minTrades} {t.ruleOrders}</b> : null}
+          </>}
+        </p>
+      )}
       <table className="w-full border-collapse text-[13px]">
         <thead>
           <tr className="text-left text-[10.5px] uppercase tracking-[0.07em] text-bk-muted">
@@ -180,13 +216,18 @@ function Board({ rows, t, slug, currency }: { rows: BoardRow[]; t: any; slug: st
         </thead>
         <tbody>
           {rows.map((r, i) => {
-            const place = i + 1
+            //  A row that misses a criterion is not in the running, so it does
+            //  not take a place off anyone who is. Ranked rows are already
+            //  first in the array (see rankBoard).
+            const out = r.ok === false
+            const place = out ? 0 : i + 1
             const tone = (r.profit ?? 0) >= 0 ? "text-ok" : "text-bad"
             const def = marks.get(r._id)
             // The floating part of the account, which is what separates a
             // contestant who has banked a lead from one who is holding it.
             const float = typeof r.equity === "number" && typeof r.balance === "number"
               ? r.equity - r.balance : null
+            const ddOver = (r.why ?? []).includes("dd")
             return (
               <tr key={r._id} className={`border-t border-bk-line ${place <= 3 ? "bg-bk-sunken/40" : ""}`}>
                 <td className="py-2.5 pr-2 text-center"><RankMark place={place} /></td>
@@ -199,6 +240,21 @@ function Board({ rows, t, slug, currency }: { rows: BoardRow[]; t: any; slug: st
                         <span className="truncate">{r.displayName}</span>
                       </Link>
                       <span className="block font-mono text-[10.5px] text-bk-muted">#{r.mtLogin}</span>
+                      {/* The whole point of the criteria: someone reading the
+                          board must see WHY a big number is not winning. */}
+                      {out && (
+                        <span className="block text-[10.5px] font-bold text-bad">
+                          {t.notEligible}
+                          <span className="font-normal text-bk-muted">
+                            {" · "}
+                            {(r.why ?? []).map(k =>
+                              k === "dd" ? `${t.ddOver} ${limits?.ddLimitPct}%`
+                              : k === "trades" ? `${t.fewTrades} (${r.trades ?? 0}/${limits?.minTrades})`
+                              : `${t.fewDays} (${r.tradeDays ?? 0}/${limits?.minTradeDays})`
+                            ).join(" · ")}
+                          </span>
+                        </span>
+                      )}
                       {r.status === "blown" && <span className="text-[10.5px] font-bold text-bad">{t.blown}</span>}
                       {r.status === "flagged" && <span className="text-[10.5px] font-bold text-warn">{t.flagged}</span>}
                       {r.status === "approved" && !r.lastSeen && <span className="text-[10.5px] text-bk-muted">{t.waitingEa}</span>}
@@ -217,14 +273,24 @@ function Board({ rows, t, slug, currency }: { rows: BoardRow[]; t: any; slug: st
                 <td className="hidden py-2.5 pr-2 text-right font-mono tabular-nums text-bk-muted sm:table-cell">
                   {cur0(r.balance, currency)}
                 </td>
-                <td className={`py-2.5 text-right font-mono font-semibold tabular-nums ${tone}`}>{curSigned0(r.profit, currency)}</td>
+                <td className={`py-2.5 text-right font-mono font-semibold tabular-nums ${tone}`}>
+                  {curSigned0(r.profit, currency)}
+                  {/* The dollar value of the same number, for a cent account. */}
+                  {usd0(r.profit, currency) && (
+                    <span className="block text-[10px] font-normal text-bk-muted">{usd0(r.profit, currency)}</span>
+                  )}
+                </td>
                 <td className={`hidden py-2.5 pl-2 text-right font-mono tabular-nums sm:table-cell ${tone}`}>
                   {typeof r.profitPct === "number" ? r.profitPct.toFixed(1) : "\u2014"}
                 </td>
-                <td className="hidden py-2.5 pl-2 text-right font-mono tabular-nums text-bk-muted sm:table-cell">
+                {/* Red once the round's own limit is passed. The bar is drawn
+                    against that limit, so a full bar means "at the line" and
+                    not an arbitrary half of the account. */}
+                <td className={`hidden py-2.5 pl-2 text-right font-mono tabular-nums sm:table-cell ${ddOver ? "font-semibold text-bad" : "text-bk-muted"}`}>
                   <span className="inline-flex items-center justify-end gap-1.5">
                     <span className="block h-[3px] w-10 overflow-hidden rounded-sm bg-bk-line">
-                      <span className="block h-full bg-bk-muted" style={{ width: `${Math.min(100, Math.max(0, (r.maxDDPct ?? 0) * 2))}%` }} />
+                      <span className={`block h-full ${ddOver ? "bg-bad" : "bg-bk-muted"}`}
+                            style={{ width: `${Math.min(100, Math.max(0, (r.maxDDPct ?? 0) * ddScale))}%` }} />
                     </span>
                     {typeof r.maxDDPct === "number" ? `${r.maxDDPct.toFixed(1)}%` : "\u2014"}
                   </span>
@@ -284,15 +350,18 @@ export default function ContestHome({
     contest.status === "live" ? contest.endAt :
     contest.announceAt
   )
+  //  "far" = รอบนี้ยังแข่งอยู่และยังไม่ใกล้วันจบ -> ช่องนั้นยังเป็นกล่องปิดรับตามเดิม
+  const r2 = useRound2Phase(contest.endAt)
   const prizes = [...(contest.prizes ?? [])].sort((a, b) => (a.place ?? 9) - (b.place ?? 9))
   const pool = prizes.reduce((sum, p) => sum + (p.amount ?? 0), 0)
   const day = (iso?: string) => shortDay(iso, lang)
+  const dayTime = (iso?: string) => shortDayTime(iso, lang)
 
   const schedule = [
-    { when: day(contest.registerOpenAt), title: t.phRegister, note: t.phRegisterNote, on: contest.status === "register" },
-    { when: day(contest.startAt), title: t.phStart, note: t.phStartNote, on: contest.status === "live" },
-    { when: day(contest.endAt), title: t.phEnd, note: t.phEndNote, on: contest.status === "judging" },
-    { when: day(contest.announceAt), title: t.phAnnounce, note: t.phAnnounceNote, on: contest.status === "done" },
+    { when: dayTime(contest.registerOpenAt), title: t.phRegister, note: t.phRegisterNote, on: contest.status === "register" },
+    { when: dayTime(contest.startAt), title: t.phStart, note: t.phStartNote, on: contest.status === "live" },
+    { when: dayTime(contest.endAt), title: t.phEnd, note: t.phEndNote, on: contest.status === "judging" },
+    { when: dayTime(contest.announceAt), title: t.phAnnounce, note: t.phAnnounceNote, on: contest.status === "done" },
   ]
 
   return (
@@ -354,6 +423,11 @@ export default function ContestHome({
                     </span>
                   )}
                 </>
+              ) : r2 && r2 !== "far" ? (
+                /* Near the end of a round the box stops saying "no" and
+                   starts saying "not yet, here is when". Same slot: it is
+                   where a visitor looks to find out if they can get in. */
+                <Round2Strip lang={lang} endAt={contest.endAt} />
               ) : (
                 /* A full round is the first thing a visitor needs to know;
                    grey small print was being read as "register here". */
@@ -496,7 +570,9 @@ export default function ContestHome({
             <h2 className="text-[16px] font-bold tracking-[-0.01em]">{t.leaderboard}</h2>
             <span className="text-[11.5px] text-bk-muted">{entries} {t.trader}</span>
           </div>
-          <Board rows={board} t={t} slug={contest.slug} currency={contest.currency} />
+          <Board rows={board} t={t} slug={contest.slug} currency={contest.currency}
+                 limits={{ ddLimitPct: contest.ddLimitPct, minTradeDays: contest.minTradeDays,
+                           minTrades: contest.minTrades }} />
           <p className="mt-3 flex items-center gap-2 text-[11.5px] text-bk-muted">
             <Info /> {t.unverified}
           </p>

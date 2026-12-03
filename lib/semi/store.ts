@@ -173,6 +173,23 @@ export function isWatched(e: CacheEntry): boolean {
   return until > Date.now()
 }
 
+/**
+ * True when a dashboard was open for this account within `ms`.
+ *
+ * Not the same question as isWatched: that one asks "is someone looking right
+ * now", this one asks "is this account one anybody ever looks at". Most
+ * accounts are not. Those get the slow push rate, because every push they
+ * make is a function invocation nobody reads, and the platform's ceiling
+ * pauses the whole site rather than billing for it.
+ *
+ * An account that was watched today keeps the fast idle rate, so reopening the
+ * page on an account you actually use still comes alive in two minutes.
+ */
+export function watchedWithin(e: CacheEntry, ms: number): boolean {
+  const until = e.doc.watchUntil ? Date.parse(e.doc.watchUntil) : 0
+  return until > 0 && Date.now() - until < ms
+}
+
 export async function markWatching(account: string): Promise<void> {
   const e = await load(account)
   if (!e) return

@@ -39,6 +39,10 @@ export interface Contest {
   startAt: string
   endAt: string
   announceAt?: string
+  //  ເກນຕັດສິນຂອງຮອບ — see ContestLimits
+  ddLimitPct?: number
+  minTradeDays?: number
+  minTrades?: number
   prizes?: ContestPrize[]
   perks?: ContestRule[]
   earlyBirdCount?: number
@@ -67,12 +71,26 @@ export interface BoardRow {
   deposits?: number
   status?: string
   lastSeen?: string
+  tradeDays?: number
+  //  Set by the ranking below, not stored: does this entry meet the round's
+  //  own criteria. `why` holds the criteria it misses, as field names the UI
+  //  turns into its own wording.
+  ok?: boolean
+  why?: string[]
+}
+
+/** The round's own judging criteria. All optional — an empty one means none. */
+export interface ContestLimits {
+  ddLimitPct?: number
+  minTradeDays?: number
+  minTrades?: number
 }
 
 const CONTEST_FIELDS = `
   _id, title, "slug": slug.current, status, broker, accountType, startBalance,
   currency, symbol, brokerSignupUrl, registerOpenAt, startAt, endAt, announceAt,
   prizes, perks, earlyBirdCount, rules, sponsors, recap, maxEntries,
+  ddLimitPct, minTradeDays, minTrades,
   winners[]{ place, verifiedProfit, note, entry->{ _id, displayName, mtLogin, country, avatar, profit, profitPct } }
 `
 
@@ -138,19 +156,50 @@ export async function leaderboard(contestId: string): Promise<BoardRow[]> {
 }
 
 async function leaderboardFresh(contestId: string): Promise<BoardRow[]> {
-  const rows = await sanityWrite.fetch<BoardRow[]>(
-    //  Approved and after: someone who has registered but whose account has
-    //  not been checked yet is not on the public board, which is what lets
-    //  the code go out early without putting an unchecked account in front
-    //  of everyone.
-    `*[_type == "contestEntry" && contest._ref == $id &&
-       status in ["approved", "active", "flagged", "blown"]]{
-       _id, entryNo, displayName, mtLogin, country, avatar, equity, balance, profit, profitPct,
-       maxDDPct, trades, openPositions, deposits, status, lastSeen
+  //  The round's criteria come with the rows, in one query. They live on the
+  //  contest document so a round is judged the way it was announced: round 1
+  //  had no drawdown limit and must not acquire one retroactively because
+  //  round 2 has one.
+  const res = await sanityWrite.fetch<{ lim: ContestLimits | null; rows: BoardRow[] }>(
+    `{
+       "lim": *[_id == $id][0]{ ddLimitPct, minTradeDays, minTrades },
+       "rows": *[_type == "contestEntry" && contest._ref == $id &&
+          status in ["approved", "active", "flagged", "blown"]]{
+          _id, entryNo, displayName, mtLogin, country, avatar, equity, balance, profit, profitPct,
+          maxDDPct, trades, tradeDays, openPositions, deposits, status, lastSeen
+        }
      }`,
     { id: contestId }
   )
-  return rows.sort((a, b) => (b.profit ?? -Infinity) - (a.profit ?? -Infinity))
+  return rankBoard(res?.rows ?? [], res?.lim ?? {})
+}
+
+/**
+ * Rank the board the way the round is judged: most profit wins, but only
+ * among the entries that stayed inside the round's safety criteria. Entries
+ * that miss one stay on the board, below everyone who qualified, with the
+ * reason attached — removing them would hide the very thing the criteria
+ * exist to make visible.
+ *
+ * A criterion the round did not set is not applied. A criterion we cannot
+ * measure for an entry yet (tradeDays, until the EA build that counts days
+ * reaches it) is not held against that entry either: a rule nobody can see
+ * their own number for is not a rule, it is a trap.
+ */
+export function rankBoard(rows: BoardRow[], lim: ContestLimits): BoardRow[] {
+  const judged = rows.map(r => {
+    const why: string[] = []
+    if (typeof lim.ddLimitPct === "number" && lim.ddLimitPct > 0
+        && typeof r.maxDDPct === "number" && r.maxDDPct > lim.ddLimitPct) why.push("dd")
+    if (typeof lim.minTrades === "number" && lim.minTrades > 0
+        && (r.trades ?? 0) < lim.minTrades) why.push("trades")
+    if (typeof lim.minTradeDays === "number" && lim.minTradeDays > 0
+        && typeof r.tradeDays === "number" && r.tradeDays < lim.minTradeDays) why.push("days")
+    return { ...r, ok: why.length === 0, why }
+  })
+  return judged.sort((a, b) =>
+    (a.ok === b.ok) ? (b.profit ?? -Infinity) - (a.profit ?? -Infinity)
+                    : (a.ok ? -1 : 1))
 }
 
 //  How many people are in this round — the number the seat counter, the

@@ -98,6 +98,10 @@ export async function POST(req: Request) {
   }
 
   const { rank, entries } = await rankOf(contest._id, entry._id, saved.profit)
+  const endsAtMs = contest.endAt ? Date.parse(contest.endAt) : NaN
+  const endingSoon = Number.isFinite(endsAtMs)
+    && endsAtMs - Date.now() < 2 * 60 * 60 * 1000
+    && endsAtMs > Date.now()
 
   return NextResponse.json({
     ok: true,
@@ -126,7 +130,10 @@ export async function POST(req: Request) {
     //  without twenty people reinstalling an EA. Before the gun there is
     //  nothing to report but "still alive"; while the round runs it matches
     //  how often the server stores a beat anyway (see applyHeartbeat).
-    everySec: contest.status === "live" ? 300 : 600,
+    //  15 minutes (owner's call, 2026-12-03), with the last two hours of the
+    //  round back at 5: the final standings should not be decided on numbers
+    //  a quarter of an hour old.
+    everySec: contest.status === "live" ? (endingSoon ? 300 : 900) : 900,
     // Anything the server wants the contestant to see on the panel.
     notice: saved.newFlags.length ? saved.newFlags[0].note : "",
   })

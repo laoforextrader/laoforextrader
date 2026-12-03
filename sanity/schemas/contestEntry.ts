@@ -69,6 +69,7 @@ export const contestEntrySchema = {
     { name: "profit",    title: "ກຳໄລ",             type: "number", readOnly: true },
     { name: "profitPct", title: "ກຳໄລ (%)",         type: "number", readOnly: true },
     { name: "maxDDPct",  title: "Drawdown ສູງສຸດ (%)", type: "number", readOnly: true },
+    { name: "tradeDays", title: "ຈຳນວນວັນທີ່ເທຣດ", type: "number", readOnly: true },
     { name: "trades",    title: "ຈຳນວນໄມ້",         type: "number", readOnly: true },
     { name: "lots",      title: "ລັອດລວມ",          type: "number", readOnly: true },
     { name: "openPositions", title: "ໄມ້ທີ່ຖືຢູ່",   type: "number", readOnly: true },

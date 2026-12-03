@@ -30,3 +30,7 @@ theme-preview/
 
 # Local backups made before an edit — never part of a deploy
 *.bak-*
+
+# rocket/ — ผลการตรวจผู้ให้บริการ (ไม่ต้องเก็บใน git)
+rocket/reports/
+rocket/.data/

@@ -6,6 +6,7 @@ import { contestBySlug, leaderboard } from "@/lib/contest/store"
 import { ContestAvatar, resolveAvatar } from "@/components/contest/avatars"
 import Flag from "@/components/contest/Flag"
 import { countryName } from "@/lib/contest/countries"
+import { LAO_TZ } from "@/lib/contest/i18n"
 
 export const dynamic = "force-dynamic"
 
@@ -87,7 +88,7 @@ export default async function ContestantPage(
 
       <p className="text-[11.5px] text-bk-muted">
         {entry.lastSeen
-          ? `Last update ${new Date(entry.lastSeen).toLocaleString()}`
+          ? `Last update ${new Date(entry.lastSeen).toLocaleString("en-GB", { timeZone: LAO_TZ, hour12: false })} (Lao time)`
           : "The EA has not sent anything yet."}
       </p>
     </div>
