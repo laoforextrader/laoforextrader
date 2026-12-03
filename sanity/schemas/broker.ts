@@ -115,10 +115,10 @@ export const brokerSchema = {
       description: "ປະໄວ້ຫວ່າງຖ້າຍັງບໍ່ໄດ້ທົດສອບ — ໜ້າເວັບຈະສະແດງວ່າ “ຍັງບໍ່ມີຂໍ້ມູນ” ແທນການເດົາ" },
     { name: "spreadGoldPoint", title: "Spread XAUUSD (point · ບັນຊີ Standard)", type: "number",
       description: "ເຊັ່ນ 25 — ປະໄວ້ຫວ່າງຖ້າຍັງບໍ່ໄດ້ທົດສອບ" },
-    //  ເຈົ້າຂອງແກ້ 2026-12-04: ຫົວຂໍ້ນີ້ແມ່ນ "ລົດ Spread ຊ່ວງຂ່າວ" ບໍ່ແມ່ນ "ຖ່າງ"
-    //  ລົດທຸກລາຍ ຍົກເວັ້ນ OEXN — ຫົວຂໍ້ເກົ່າ newsWiden ຖືກລຶບອອກແລ້ວ ບໍ່ເຄີຍຂຶ້ນເວັບ
-    { name: "newsSpreadCut", title: "ລົດ Spread ຊ່ວງຂ່າວ", type: "boolean", initialValue: true,
-      description: "ຕິກໄວ້ = ລົດ Spread ຊ່ວງຂ່າວ · ຕິກອອກສະເພາະລາຍທີ່ບໍ່ລົດ (ປັດຈຸບັນມີ OEXN ລາຍດຽວ)" },
+    //  ເຈົ້າຂອງແກ້ອີກຄັ້ງ 2026-12-04: ຫົວຂໍ້ນີ້ແມ່ນ "ລົດ Leverage ຊ່ວງຂ່າວ"
+    //  ບໍ່ແມ່ນ Spread — ໂບຣກເກີລົດ Leverage ຕອນຂ່າວແຮງ ບໍ່ແມ່ນລົດ Spread
+    { name: "newsLeverageCut", title: "ລົດ Leverage ຊ່ວງຂ່າວ", type: "boolean", initialValue: true,
+      description: "ຕິກໄວ້ = ລົດ Leverage ຊ່ວງຂ່າວ · ຕິກອອກສະເພາະລາຍທີ່ບໍ່ລົດ (ປັດຈຸບັນມີ OEXN ລາຍດຽວ)" },
     { name: "spreadNote",  title: "Spread ໝາຍເຫດ", type: "string",
       description: "ເຊັ່ນ: ບັນຊີ Standard · ບັນຊີ Raw" },
     { name: "commission",  title: "ຄ່າຄອມມິດຊັ່ນ", type: "string",

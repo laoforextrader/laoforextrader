@@ -143,10 +143,10 @@ export function goldSpreadLabel(broker: Broker): string | null {
   return `${broker.spreadGoldPoint} point`
 }
 
-/** ຊ່ວງຂ່າວ: ລົດ Spread ຫຼືບໍ່ — ປະວ່າງໄວ້ເມື່ອຍັງບໍ່ໄດ້ຢືນຢັນ. */
-export function newsSpreadLabel(broker: Broker): string | null {
-  if (typeof broker.newsSpreadCut !== "boolean") return null
-  return broker.newsSpreadCut ? "ລົດ Spread" : "ບໍ່ລົດ Spread"
+/** ຊ່ວງຂ່າວ: ລົດ Leverage ຫຼືບໍ່ — ປະວ່າງໄວ້ເມື່ອຍັງບໍ່ໄດ້ຢືນຢັນ. */
+export function newsLeverageLabel(broker: Broker): string | null {
+  if (typeof broker.newsLeverageCut !== "boolean") return null
+  return broker.newsLeverageCut ? "ລົດ Leverage" : "ບໍ່ລົດ Leverage"
 }
 
 /** Years in business, or null when the founding year is missing or absurd. */

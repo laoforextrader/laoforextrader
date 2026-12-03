@@ -70,8 +70,8 @@ export interface Broker {
   //  ສອງຄູ່ນັບເປັນ point ທັງຄູ່ (ເຈົ້າຂອງກຳນົດ 4 ທັນວາ 2026)
   //  spreadFrom = EURUSD · spreadGoldPoint = XAUUSD
   spreadGoldPoint?: number
-  //  ລົດ Spread ຊ່ວງຂ່າວ — ລົດທຸກລາຍ ຍົກເວັ້ນ OEXN (ເຈົ້າຂອງກຳນົດ 2026-12-04)
-  newsSpreadCut?: boolean
+  //  ລົດ Leverage ຊ່ວງຂ່າວ — ລົດທຸກລາຍ ຍົກເວັ້ນ OEXN (ເຈົ້າຂອງກຳນົດ 2026-12-04)
+  newsLeverageCut?: boolean
   laoMinDeposit?: string
   laoMinWithdraw?: string
   laoFee?: string

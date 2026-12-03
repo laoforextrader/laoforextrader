@@ -21,7 +21,7 @@ import {
   scoreWord,
   spreadLabel,
   goldSpreadLabel,
-  newsSpreadLabel,
+  newsLeverageLabel,
   textList,
 } from "@/lib/broker"
 import {
@@ -65,7 +65,7 @@ export default function BrokerReview({
     //  ສອງຄູ່ ສອງໜ່ວຍ — EURUSD ເປັນ pip · ຄຳເປັນ point (ເຈົ້າຂອງກຳນົດ 2026-12-03)
     { label: "Spread EURUSD · Standard", value: spreadLabel(broker) },
     { label: "Spread XAUUSD · Standard", value: goldSpreadLabel(broker) },
-    { label: "Spread ຊ່ວງຂ່າວ", value: newsSpreadLabel(broker) },
+    { label: "Leverage ຊ່ວງຂ່າວ", value: newsLeverageLabel(broker) },
     { label: "ຄ່າຄອມມິດຊັ່ນ", value: broker.commission ?? null },
     { label: "Platform", value: broker.platforms ?? null },
     //  false ຕ້ອງອ່ານວ່າ "ບໍ່ມີ" ບໍ່ແມ່ນ "ຍັງບໍ່ໄດ້ບັນທຶກ" — ເຈົ້າຂອງກວດທັງ 9 ລາຍແລ້ວ 4 ທັນວາ 2026
