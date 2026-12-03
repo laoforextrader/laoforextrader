@@ -126,6 +126,23 @@ export function spreadLabel(broker: Broker): string | null {
   return `${broker.spreadFrom.toFixed(1)} pip`
 }
 
+/**
+ * Spread ຂອງຄຳ, ນັບເປັນ point — ບໍ່ແມ່ນ pip.
+ *
+ * ສອງຄູ່ນີ້ວັດຄົນລະໜ່ວຍເພາະໜ້າເວັບຕ້ອງອ່ານໄດ້ຄືກັບທີ່ເທຣດເດີເວົ້າກັນຈິງ:
+ * EURUSD ເວົ້າເປັນ pip · ຄຳເວົ້າເປັນ point.
+ */
+export function goldSpreadLabel(broker: Broker): string | null {
+  if (typeof broker.spreadGoldPoint !== "number") return null
+  return `${broker.spreadGoldPoint} point`
+}
+
+/** ຊ່ວງຂ່າວ: ລົດ Spread ຫຼືບໍ່ — ປະວ່າງໄວ້ເມື່ອຍັງບໍ່ໄດ້ຢືນຢັນ. */
+export function newsSpreadLabel(broker: Broker): string | null {
+  if (typeof broker.newsSpreadCut !== "boolean") return null
+  return broker.newsSpreadCut ? "ລົດ Spread" : "ບໍ່ລົດ Spread"
+}
+
 /** Years in business, or null when the founding year is missing or absurd. */
 export function brokerAge(broker: Broker, now = new Date()): number | null {
   const y = broker.founded

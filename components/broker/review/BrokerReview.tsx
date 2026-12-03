@@ -20,6 +20,8 @@ import {
   registerHref,
   scoreWord,
   spreadLabel,
+  goldSpreadLabel,
+  newsSpreadLabel,
   textList,
 } from "@/lib/broker"
 import {
@@ -60,7 +62,10 @@ export default function BrokerReview({
   const facts: { label: string; value: string | null }[] = [
     { label: "ຝາກຂັ້ນຕ່ຳ", value: minDepositLabel(broker) },
     { label: "Leverage ສູງສຸດ", value: broker.maxLeverage ?? null },
-    { label: "Spread ເລີ່ມຕົ້ນ", value: spreadLabel(broker) },
+    //  ສອງຄູ່ ສອງໜ່ວຍ — EURUSD ເປັນ pip · ຄຳເປັນ point (ເຈົ້າຂອງກຳນົດ 2026-12-03)
+    { label: "Spread EURUSD · Standard", value: spreadLabel(broker) },
+    { label: "Spread XAUUSD · Standard", value: goldSpreadLabel(broker) },
+    { label: "Spread ຊ່ວງຂ່າວ", value: newsSpreadLabel(broker) },
     { label: "ຄ່າຄອມມິດຊັ່ນ", value: broker.commission ?? null },
     { label: "Platform", value: broker.platforms ?? null },
     { label: "ບັນຊີ Swap-free", value: broker.swapFree ? "ມີ" : null },
@@ -458,6 +463,28 @@ export default function BrokerReview({
                 ? "ຝາກ-ຖອນຜ່ານທະນາຄານລາວໄດ້ ແຕ່ເປັນສະກຸນ USD"
                 : "ຍັງບໍ່ຮອງຮັບການຝາກ-ຖອນຜ່ານທະນາຄານລາວໂດຍກົງ"}
           </p>
+
+          {/*  ຂັ້ນຕ່ຳຂອງບັນຊີລາວ — ຕົວເລກທີ່ເຈົ້າຂອງຢືນຢັນ 4 ທັນວາ 2026.
+              ໂບຣກປ່ຽນໄດ້ ຈຶ່ງບໍ່ແຂງເປັນໂຕເລກໃນໂຄດ ແຕ່ອ່ານຈາກເອກະສານ. */}
+          {(broker.laoMinDeposit || broker.laoMinWithdraw || broker.laoFee) && (
+            <ul className={`m-0 mb-4 list-none divide-y divide-bk-line overflow-hidden p-0 ${CARD}`}>
+              {[
+                { l: "ຝາກຂັ້ນຕ່ຳ ຜ່ານທະນາຄານລາວ", v: broker.laoMinDeposit },
+                { l: "ຖອນຂັ້ນຕ່ຳ ຜ່ານທະນາຄານລາວ", v: broker.laoMinWithdraw },
+                { l: "ຄ່າທຳນຽມ", v: broker.laoFee },
+              ]
+                .filter((r) => r.v)
+                .map((r) => (
+                  <li
+                    key={r.l}
+                    className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-4 py-3 sm:px-5"
+                  >
+                    <span className="text-[13px] text-bk-muted">{r.l}</span>
+                    <span className="text-[15px] font-semibold text-bk-ink">{r.v}</span>
+                  </li>
+                ))}
+            </ul>
+          )}
 
           {methods.length === 0 ? (
             <div className={`${CARD} border-dashed p-5 text-[15px] leading-relaxed text-bk-muted`}>
