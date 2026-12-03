@@ -4,17 +4,17 @@
       "id": "sgrid",
       "name": "TheRocket SGrid",
       "blurb": "Automatic XAUUSD grid with reversal-zone guard - pick one risk preset",
-      "version": "1.30",
+      "version": "1.50",
       "file": "TheRocketSGrid.ex5",
-      "url": "/ea/dist/sgrid/1.30/TheRocketSGrid.ex5",
-      "sha256": "94a4a1ec19ed3ff8028dc99c5c95a094ef43d51b8ebdc5f6e0d10c4bd30a8b63",
-      "size": 158166,
+      "url": "/ea/dist/sgrid/1.50/TheRocketSGrid.ex5",
+      "sha256": "bdceca23df8fd6a8bf06f50ab440e98fa89cd95adfde54b16f6480d47660cbf7",
+      "size": 174876,
       "presetDir": "TheRocketSGrid",
       "presets": [],
       "docs": [
         {
           "file": "INSTALL.txt",
-          "url": "/ea/dist/sgrid/1.30/INSTALL.txt",
+          "url": "/ea/dist/sgrid/1.50/INSTALL.txt",
           "sha256": "3f10ac93b43d5a26b61201f1bc693e87bc988ca9c43ea8e430f3754febebafdd",
           "size": 6070
         }

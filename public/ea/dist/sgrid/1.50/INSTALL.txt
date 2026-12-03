@@ -1,0 +1,119 @@
+TheRocket SGrid 1.30 - release build
+===================================
+
+  This replaces SGrid 1.20. It is the same automatic two-way XAUUSD grid as
+  before, with one thing added: a reversal-zone guard.
+
+  When the H4 RSI says one side of the market is overextended, the side that
+  would be hit by the bounce is held back - either its ladder step is widened
+  or its lot size is cut - until the reading clears. That is the whole
+  change. Everything else is locked to the configuration we tested on real
+  ticks.
+
+  IF YOU ARE UPDATING FROM 1.20
+  Grid step, Max levels and Auto scale are no longer yours to set. They are
+  locked to the values we tested, because the guard was tuned against those
+  values and a different grid step changes what it does. You now pick a risk
+  preset instead, and the EA sets the rest.
+
+  Your open baskets do carry over - the magic number has not changed, so the
+  new build picks them up and manages them to the end. One thing to know: it
+  manages them with ITS grid step of 150 points, not with whatever you had
+  set. If you were running the default 150 nothing changes for those baskets.
+  If you had changed it, the next level of an open basket will land at a
+  different price than you were expecting. If that matters to you, let your
+  open baskets close on 1.20 first, then install this.
+
+  What this build does NOT run: the hedge rider and partial close are both
+  switched off in the tested configuration, so this is the plain grid plus
+  the guard. If you want the hedge rider, that is MegiHedge v2.0 instead -
+  it is a different tested configuration and does not have this guard.
+
+  This is the build that answers the 25 November 2026 reversal, where the
+  previous configuration filled its ladder to the last level and had no room
+  left to work with.
+
+FILES
+  TheRocketSGrid.ex5   the Expert Advisor - the only file to install
+  INSTALL.txt          this file
+
+INSTALL
+  1. In MT5: File > Open Data Folder > MQL5 > Experts
+  2. Copy TheRocketSGrid.ex5 into that folder
+  3. Back in MT5: right-click Navigator > Refresh
+
+FIRST RUN
+  1. Open a XAUUSD chart and switch it to M5. The EA needs M5.
+  2. Drag the EA onto the chart.
+  3. In the properties window tick:
+       Allow Algo Trading
+       Allow DLL imports        (needed for the licence check on a real account)
+  4. Press the Algo Trading button on the MT5 toolbar so it turns green.
+
+  Run ONE copy of this EA per account. Every build in this family uses the
+  same magic number, so two of them on one account read each other's
+  positions as their own and will fight over the same baskets.
+
+SETTINGS - there are only two
+
+  Risk preset        pick one level. Each level has a minimum balance that
+                     was tested; below it the drawdown is proportionally
+                     larger and the EA prints a warning on start.
+
+      1 - Shield     minimum   100,000   widens the held-back ladder
+      2 - Balanced   minimum   200,000   cuts the held-back lot size
+      3 - Growth     minimum   300,000   same as level 2, more buffer
+
+                     Those minimums are in YOUR ACCOUNT CURRENCY, not always
+                     USD. On a cent account 100,000 means 100,000 cents,
+                     which is about 1,000 US dollars. On a standard dollar
+                     account it means 100,000 US dollars. The EA trades the
+                     same way on both - the lots, the ladder and the targets
+                     are identical; only the real money behind them differs.
+                     The EA prints your account currency on the first line of
+                     its log, so check there if you are unsure.
+
+                     Level 1 is the gentlest on the account: in the test year
+                     its deepest basket of the worst event reached level 27 of
+                     80, against level 79 for the build without the guard.
+                     Levels 2 and 3 trade more often and earn more, and their
+                     ladder does fill to the last level in the worst event.
+
+  Hard floor %       0 = off, which is how every test was run. Set it and the
+                     EA closes every position if equity falls to that
+                     percentage of the starting balance. This is a stop on
+                     the whole account; it was not part of any test, and a
+                     grid that is stopped out cannot recover. Leave it at 0
+                     unless you have a reason of your own.
+
+WHAT THE NUMBERS COME FROM
+  Window 2 January to 28 November 2026, real ticks, leverage 1:1000, one
+  chart, no manual intervention. The symbol was XAUUSD.v at our broker;
+  your broker may spell gold differently and quote a different spread.
+
+  2026 was a year this system did well in. On 2025 data the same family of
+  settings shows equity drawdowns of 62 to 85 percent, and on 2024 data it
+  loses the account. Past results of a grid system are not a forecast; they
+  are a record of how it behaved in one market.
+
+LICENCE
+  Strategy Tester / Demo      free, no time limit, no network at all
+  Real account, licensed      no time limit
+  Real account, unlicensed    10 days from the first run, after which the EA
+                              opens no new basket and no new hedge round -
+                              what is already open is still managed until it
+                              closes
+
+  To be licensed, send your MT5 account number. It unlocks within 5 minutes;
+  there is no new file to install.
+
+RISK
+  This EA averages down and has no stop loss by design. The risk it carries is
+  the whole account, not a fixed amount per trade. Use money you can afford to
+  lose entirely and keep the lots small. Past results do not describe the
+  future: testing was done on a window in which gold rose strongly, and the
+  same settings lost money in other periods.
+
+CONTACT
+  therocketea@gmail.com   -   WhatsApp +856 20 9233 3353
+  https://laoforextrader.com
