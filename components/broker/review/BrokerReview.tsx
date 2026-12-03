@@ -68,7 +68,9 @@ export default function BrokerReview({
     { label: "Spread ຊ່ວງຂ່າວ", value: newsSpreadLabel(broker) },
     { label: "ຄ່າຄອມມິດຊັ່ນ", value: broker.commission ?? null },
     { label: "Platform", value: broker.platforms ?? null },
-    { label: "ບັນຊີ Swap-free", value: broker.swapFree ? "ມີ" : null },
+    //  false ຕ້ອງອ່ານວ່າ "ບໍ່ມີ" ບໍ່ແມ່ນ "ຍັງບໍ່ໄດ້ບັນທຶກ" — ເຈົ້າຂອງກວດທັງ 9 ລາຍແລ້ວ 4 ທັນວາ 2026
+    //  ຕອນຄືນ null ແຖວນີ້ຂຶ້ນເປັນຊ່ອງຫວ່າງ ຈຶ່ງເບິ່ງຄືກັບວ່າພວກເຮົາບໍ່ຮູ້
+    { label: "ບັນຊີ Swap-free", value: broker.swapFree ? "ມີ" : "ບໍ່ມີ" },
     { label: "ປີກໍ່ຕັ້ງ", value: broker.founded ? String(broker.founded) : null },
   ]
 
