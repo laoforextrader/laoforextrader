@@ -8,7 +8,7 @@ import {
   currentContest, contestBySlug, leaderboard, entryCount, allContests,
   declaredWinners, showsResults,
 } from "@/lib/contest/store"
-import ContestResult from "@/components/contest/ContestResult"
+import ContestHome from "@/components/contest/ContestHome"
 
 export const dynamic = "force-dynamic"
 export const revalidate = 0
@@ -111,11 +111,12 @@ export default async function ResultsPreviewPage(
           </Link>
         </div>
       </div>
-      <ContestResult
+      <ContestHome
         contest={contest}
         rows={rows}
         entries={entries}
         archive={archive.map(a => ({ slug: a.slug, title: a.title, status: a.status }))}
+        myCode={null}
         winners={winners}
       />
     </>

@@ -8,6 +8,7 @@ import type { BoardRow, Contest } from "@/lib/contest/store"
 import { Medal, Clock, Users, Chart, Gift, Info, Arrow, CandleBand } from "@/components/contest/icons"
 import Sponsors from "@/components/contest/Sponsors"
 import Board from "@/components/contest/Board"
+import Podium, { type PodiumWinner } from "@/components/contest/Podium"
 import { money, round0, pad } from "@/components/contest/money"
 
 // The public face of a round.
@@ -45,13 +46,18 @@ function useCountdown(to?: string) {
 }
 
 export default function ContestHome({
-  contest, rows, entries, archive, myCode, children,
+  contest, rows, entries, archive, myCode, winners, children,
 }: {
   contest: Contest
   rows: BoardRow[]
   entries: number
   archive: Array<{ slug: string; title: string; status: string }>
   myCode: string | null
+  //  Set once the owner publishes the result. The page does not become a
+  //  different page then — it is the same round, with the race replaced by
+  //  its outcome, so the prizes, the schedule and the sponsors all stay
+  //  where readers already know to look for them.
+  winners?: PodiumWinner[]
   /** The site's own CTA cards, rendered on the server and passed through. */
   children?: React.ReactNode
 }) {
@@ -92,7 +98,15 @@ export default function ContestHome({
   )
   //  "far" = รอบนี้ยังแข่งอยู่และยังไม่ใกล้วันจบ -> ช่องนั้นยังเป็นกล่องปิดรับตามเดิม
   const r2 = useRound2Phase(contest.endAt)
+  //  The round is showing its result, not its race. Driven by the winners
+  //  the page was handed, so a round whose dates have passed but whose
+  //  result the owner has not published yet still reads as a live board.
+  const done = !!winners?.length
   const prizes = [...(contest.prizes ?? [])].sort((a, b) => (a.place ?? 9) - (b.place ?? 9))
+  //  What the round actually was. "In profit" is the honest headline for a
+  //  martingale contest: in round 1 it was 2 of 20.
+  const inProfit = board.filter(r => r.ok !== false && (r.profit ?? 0) > 0).length
+  const wiped = board.filter(r => r.status === "blown" || (r.why ?? []).includes("blown")).length
   const pool = prizes.reduce((sum, p) => sum + (p.amount ?? 0), 0)
   const day = (iso?: string) => shortDay(iso, lang)
   const dayTime = (iso?: string) => shortDayTime(iso, lang)
@@ -111,9 +125,13 @@ export default function ContestHome({
         <div className="relative grid gap-6 px-4 py-7 sm:px-8 md:grid-cols-[1.08fr_0.92fr] md:items-center md:gap-10 md:py-11">
           <div>
             <div className="flex items-center justify-between gap-3">
-              <span className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.1em] text-ok">
-                <span className="h-[7px] w-[7px] rounded-full bg-ok shadow-[0_0_0_3px_rgba(46,203,148,0.16)]" />
-                {contest.title}
+              <span className={`inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.1em] ${
+                done ? "text-bk-muted" : "text-ok"
+              }`}>
+                <span className={`h-[7px] w-[7px] rounded-full ${
+                  done ? "bg-bk-line" : "bg-ok shadow-[0_0_0_3px_rgba(46,203,148,0.16)]"
+                }`} />
+                {contest.title}{done ? ` · ${t.roundClosed}` : ""}
               </span>
               <div className="flex shrink-0 gap-0.5 rounded-bk border border-bk-line bg-bk-sunken p-0.5">
                 {LANGS.map(l => (
@@ -305,12 +323,41 @@ export default function ContestHome({
           </div>
         </section>
 
+        {done && (
+          <section className="border-t border-bk-line py-6">
+            <div className="mb-3.5 flex items-baseline justify-between gap-3">
+              <h2 className="text-[16px] font-bold tracking-[-0.01em]">{t.finalTitle}</h2>
+              <span className="text-[11.5px] text-bk-muted">{shortDay(contest.endAt, lang)}</span>
+            </div>
+            <Podium winners={winners ?? []} prizes={prizes} t={t} currency={contest.currency} />
+            <div className="mt-4 grid grid-cols-3 gap-px overflow-hidden rounded-bk border border-bk-line bg-bk-line">
+              {([
+                [String(entries), t.entered, ""],
+                [String(inProfit), t.inProfit, "text-ok"],
+                [String(wiped), t.wipedOut, "text-bad"],
+              ] as Array<[string, string, string]>).map(([v, k, tone]) => (
+                <div key={k} className="bg-bk-surface px-3 py-3 text-center">
+                  <b className={`block font-mono text-[22px] font-bold leading-none tabular-nums ${tone}`}>{v}</b>
+                  <span className="mt-1.5 block text-[10.5px] uppercase tracking-[0.06em] text-bk-muted">{k}</span>
+                </div>
+              ))}
+            </div>
+            <p className="mt-3 flex items-start gap-2 text-[11.5px] leading-[1.6] text-bk-muted">
+              <span className="mt-[2px] shrink-0"><Info /></span>
+              {t.finalLede}
+            </p>
+          </section>
+        )}
+
         <section className="border-t border-bk-line py-6">
           <div className="mb-3.5 flex items-baseline justify-between gap-3">
-            <h2 className="text-[16px] font-bold tracking-[-0.01em]">{t.leaderboard}</h2>
+            <h2 className="text-[16px] font-bold tracking-[-0.01em]">
+              {done ? t.finalStandings : t.leaderboard}
+            </h2>
             <span className="text-[11.5px] text-bk-muted">{entries} {t.trader}</span>
           </div>
           <Board rows={board} t={t} slug={contest.slug} currency={contest.currency}
+                 showPodium={!done}
                  limits={{ ddLimitPct: contest.ddLimitPct, minTradeDays: contest.minTradeDays,
                            minTrades: contest.minTrades }} />
           <p className="mt-3 flex items-center gap-2 text-[11.5px] text-bk-muted">

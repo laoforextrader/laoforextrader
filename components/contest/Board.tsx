@@ -174,10 +174,15 @@ export default function Board({ rows, t, slug, currency, limits, showPodium = tr
             const float = typeof r.equity === "number" && typeof r.balance === "number"
               ? r.equity - r.balance : null
             const ddOver = (r.why ?? []).includes("dd")
-            //  The owner checked this account by hand. What they found beats
-            //  anything a stalled EA last reported, and the note says so in
-            //  the row itself rather than in a footnote nobody reads.
-            const audited = !!r.auditNote
+            //  A blown account says one word, the same word for everyone.
+            //  How we came to know it — a hand check, or the EA reporting a
+            //  zero — is not the reader's business and made the row noisy:
+            //  the two accounts the owner checked carried three lines each
+            //  while the ones that blew up in public carried one.
+            const blown = r.status === "blown" || (r.why ?? []).includes("blown")
+            //  Criteria other than that still need saying, since a big green
+            //  number sitting outside the prizes is the thing people query.
+            const otherWhy = (r.why ?? []).filter(k => k !== "blown")
             return (
               <tr key={r._id} className={`border-t border-bk-line ${place <= 3 && place > 0 ? "bg-bk-sunken/40" : ""}`}>
                 <td className="py-2.5 pr-2 text-center"><RankMark place={place} /></td>
@@ -190,29 +195,30 @@ export default function Board({ rows, t, slug, currency, limits, showPodium = tr
                         <span className="truncate">{r.displayName}</span>
                       </Link>
                       <span className="block font-mono text-[10.5px] text-bk-muted">#{r.mtLogin}</span>
+                      {/* One word, and the note the owner wrote sits in the
+                          title so it is there for them without being on the
+                          page for everyone. */}
+                      {blown && (
+                        <span className="block text-[10.5px] font-bold text-bad"
+                              title={r.auditNote || undefined}>
+                          {t.blown}
+                        </span>
+                      )}
                       {/* The whole point of the criteria: someone reading the
                           board must see WHY a big number is not winning. */}
-                      {out && !!(r.why ?? []).length && (
+                      {out && !!otherWhy.length && (
                         <span className="block text-[10.5px] font-bold text-bad">
                           {t.notEligible}
                           <span className="font-normal text-bk-muted">
                             {" · "}
-                            {(r.why ?? []).map(k =>
+                            {otherWhy.map(k =>
                               k === "dd" ? `${t.ddOver} ${limits?.ddLimitPct}%`
                               : k === "trades" ? `${t.fewTrades} (${r.trades ?? 0}/${limits?.minTrades})`
-                              : k === "blown" ? t.blown
                               : `${t.fewDays} (${r.tradeDays ?? 0}/${limits?.minTradeDays})`
                             ).join(" · ")}
                           </span>
                         </span>
                       )}
-                      {audited && (
-                        <span className="mt-0.5 block text-[10.5px] font-semibold text-warn">
-                          {t.checkedByHand}
-                          <span className="font-normal text-bk-muted">{" · "}{r.auditNote}</span>
-                        </span>
-                      )}
-                      {r.status === "blown" && !audited && <span className="text-[10.5px] font-bold text-bad">{t.blown}</span>}
                       {r.status === "flagged" && <span className="text-[10.5px] font-bold text-warn">{t.flagged}</span>}
                       {r.status === "approved" && !r.lastSeen && <span className="text-[10.5px] text-bk-muted">{t.waitingEa}</span>}
                     </span>
@@ -230,10 +236,10 @@ export default function Board({ rows, t, slug, currency, limits, showPodium = tr
                 <td className="hidden py-2.5 pr-2 text-right font-mono tabular-nums text-bk-muted sm:table-cell">
                   {cur0(r.balance, currency)}
                 </td>
-                <td className={`py-2.5 text-right font-mono font-semibold tabular-nums ${audited ? "text-bk-muted line-through" : tone}`}>
+                <td className={`py-2.5 text-right font-mono font-semibold tabular-nums ${blown && (r.profit ?? 0) > 0 ? "text-bk-muted line-through" : tone}`}>
                   {curSigned0(r.profit, currency)}
                   {/* The dollar value of the same number, for a cent account. */}
-                  {!audited && usd0(r.profit, currency) && (
+                  {!(blown && (r.profit ?? 0) > 0) && usd0(r.profit, currency) && (
                     <span className="block text-[10px] font-normal text-bk-muted">{usd0(r.profit, currency)}</span>
                   )}
                 </td>
