@@ -237,7 +237,7 @@ export default function Board({ rows, t, slug, currency, limits, showPodium = tr
                         {stale && (
                           <>
                             <span aria-hidden="true">·</span>
-                            <span className="font-sans">{t.lastUpdate} {r.staleFor} {t.hoursAgo}</span>
+                            <span className="font-sans">{t.noUpdate} {r.staleFor} {t.hoursShort}</span>
                           </>
                         )}
                         {r.status === "flagged" && (

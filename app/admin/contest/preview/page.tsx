@@ -61,6 +61,8 @@ export default async function ResultsPreviewPage(
         minTradeDays: contest.minTradeDays,
         minTrades: contest.minTrades,
         staleHours,
+        startAt: contest.startAt,
+        endAt: contest.endAt,
       })
     : board
 

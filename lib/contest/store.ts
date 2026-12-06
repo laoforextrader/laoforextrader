@@ -109,7 +109,66 @@ export interface ContestLimits {
   minTradeDays?: number
   minTrades?: number
   //  How long a row may go unheard-of before it stops counting as a standing.
+  //  Counted in hours the contestant could have been online — see silentHours.
   staleHours?: number
+  //  The round's own window. The silence clock runs inside it and nowhere
+  //  else, so a contestant is never marked for a laptop closed before the
+  //  round began or after it finished.
+  startAt?: string
+  endAt?: string
+}
+
+const HOUR = 3_600_000
+const DAY = 24 * HOUR
+const WEEK = 7 * DAY
+//  Gold stops on Friday evening and starts again on Sunday evening: 49 hours
+//  when there is nothing to report and no reason for anyone's machine to be
+//  on. Written in UTC because that is what the broker's week turns on.
+const CLOSE_FROM_FRI_UTC = 21   // Friday 21:00 UTC
+const CLOSED_MS = 2 * DAY + HOUR
+
+/** The most recent Friday 21:00 UTC at or before `ms`. */
+function weekendStart(ms: number): number {
+  const d = new Date(ms)
+  const fri = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), CLOSE_FROM_FRI_UTC)
+  const back = (d.getUTCDay() - 5 + 7) % 7
+  const at = fri - back * DAY
+  return at > ms ? at - WEEK : at
+}
+
+/**
+ * Hours of silence that actually count against a contestant.
+ *
+ * Not hours on a clock. A round runs for two weeks over two weekends, and a
+ * contestant who shuts a laptop on Friday evening has done nothing wrong —
+ * there is no market to report on. Neither has one who stops the day after
+ * the round ends. So the clock runs only between the start and the end of
+ * the round, and only while the market is open.
+ *
+ * It follows that coming back at any point sets it to zero, and that a round
+ * which has finished cannot push anybody over the line afterwards: the window
+ * stops growing at `endAt`.
+ */
+export function silentHours(
+  lastSeen?: string, startAt?: string, endAt?: string, now: number = Date.now()
+): number | undefined {
+  const seen = lastSeen ? Date.parse(lastSeen) : NaN
+  if (!Number.isFinite(seen)) return undefined
+  const start = startAt ? Date.parse(startAt) : NaN
+  const end = endAt ? Date.parse(endAt) : NaN
+  //  Silence before the gun does not count, and neither does silence after
+  //  the whistle. With no dates to go by, fall back to plain elapsed time.
+  const from = Math.max(seen, Number.isFinite(start) ? start : seen)
+  const to = Math.min(now, Number.isFinite(end) ? end : now)
+  if (!(to > from)) return 0
+
+  let closed = 0
+  for (let w = weekendStart(from); w < to; w += WEEK) {
+    const a = Math.max(from, w)
+    const b = Math.min(to, w + CLOSED_MS)
+    if (b > a) closed += b - a
+  }
+  return Math.max(0, Math.floor(((to - from) - closed) / HOUR))
 }
 
 const CONTEST_FIELDS = `
@@ -195,7 +254,7 @@ async function leaderboardFresh(contestId: string): Promise<BoardRow[]> {
   const res = await sanityWrite.fetch<{ lim: any; rows: BoardRow[] }>(
     `{
        "lim": *[_id == $id][0]{ ddLimitPct, minTradeDays, minTrades, staleHours,
-                                resultsPublished, status },
+                                startAt, endAt, resultsPublished, status },
        "rows": *[_type == "contestEntry" && contest._ref == $id &&
           status in ["approved", "active", "flagged", "blown"]]{
           _id, entryNo, displayName, mtLogin, country, avatar, equity, balance, profit, profitPct,
@@ -215,6 +274,8 @@ async function leaderboardFresh(contestId: string): Promise<BoardRow[]> {
     minTradeDays: raw.minTradeDays,
     minTrades: raw.minTrades,
     staleHours: over ? 0 : raw.staleHours,
+    startAt: raw.startAt,
+    endAt: raw.endAt,
   }
   return rankBoard(res?.rows ?? [], lim)
 }
@@ -235,9 +296,7 @@ export function rankBoard(rows: BoardRow[], lim: ContestLimits): BoardRow[] {
   const now = Date.now()
   const judged = rows.map(r => {
     const why: string[] = []
-    const seen = r.lastSeen ? Date.parse(r.lastSeen) : NaN
-    const staleFor = Number.isFinite(seen)
-      ? Math.max(0, Math.floor((now - seen) / 3_600_000)) : undefined
+    const staleFor = silentHours(r.lastSeen, lim.startAt, lim.endAt, now)
     //  An account that is gone cannot win on a number that outlived it.
     //  This is not one of the round's optional criteria — it is true in
     //  every round, including the ones that set no criteria at all.
