@@ -384,6 +384,11 @@ export const avatarById = (id?: string) => AVATARS.find(a => a.id === id)
  * same animal do not appear as twins. A mark the contestant picked themselves
  * is never moved.
  */
+/** A profile photo from the member's own account, rather than one of ours. */
+export function isPhoto(id?: string): boolean {
+  return !!id && /^https?:\/\//i.test(id)
+}
+
 export function resolveAvatar(id: string | undefined, seed: string, taken?: Set<string>): AvatarDef {
   const chosen = avatarById(id)
   if (chosen) return chosen

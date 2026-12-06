@@ -3,7 +3,21 @@
 import Link from "next/link"
 import type { BoardRow, ContestLimits } from "@/lib/contest/store"
 import { Trophy, Medal } from "@/components/contest/icons"
-import { ContestAvatar, resolveAvatar, type AvatarDef } from "@/components/contest/avatars"
+import { ContestAvatar, resolveAvatar, isPhoto, type AvatarDef } from "@/components/contest/avatars"
+
+/** One contestant's mark: their own photo when they have one, else ours. */
+function Mark({ row, def, size }: { row: BoardRow; def?: AvatarDef; size: number }) {
+  if (isPhoto(row.avatar)) {
+    return (
+      /* eslint-disable-next-line @next/next/no-img-element */
+      <img src={row.avatar} alt="" width={size} height={size}
+           referrerPolicy="no-referrer"
+           className="shrink-0 rounded-[12px] object-cover"
+           style={{ width: size, height: size }} />
+    )
+  }
+  return def ? <ContestAvatar def={def} size={size} className="shrink-0" /> : null
+}
 import Flag from "@/components/contest/Flag"
 import { cur0, curSigned0, signed0, usd0 } from "@/components/contest/money"
 
@@ -26,6 +40,7 @@ export function avatarMap(rows: BoardRow[]): Map<string, AvatarDef> {
   // Chosen marks are claimed first, so a derived one never takes a seat that
   // a contestant asked for.
   for (const r of rows) {
+    if (isPhoto(r.avatar)) continue   // their own photo claims no animal
     if (r.avatar) {
       const def = resolveAvatar(r.avatar, r.mtLogin)
       out.set(r._id, def); taken.add(def.id)
@@ -74,7 +89,7 @@ function Podium({ rows: all, marks, currency }: { rows: BoardRow[]; marks: Map<s
         {place === 1 ? <Trophy /> : <Medal />}
       </span>
       <div className="mt-1 flex items-center justify-center gap-1.5">
-        {marks.get(r._id) && <ContestAvatar def={marks.get(r._id)!} size={place === 1 ? 26 : 22} />}
+        <Mark row={r} def={marks.get(r._id)} size={place === 1 ? 26 : 22} />
         <Flag value={r.country} size={14} fallback="LA" />
       </div>
       <div className="truncate text-[13px] font-semibold">{r.displayName}</div>
@@ -191,7 +206,7 @@ export default function Board({ rows, t, slug, currency, limits, showPodium = tr
                 <td className="py-2.5 pr-2 text-center"><RankMark place={place} /></td>
                 <td className="py-2.5 pr-2">
                   <span className="flex items-center gap-2">
-                    {def && <ContestAvatar def={def} size={26} className="shrink-0" />}
+                    <Mark row={r} def={def} size={26} />
                     <span className="min-w-0">
                       <Link href={`/contest/${slug}/${r.mtLogin}`} className="flex items-center gap-1.5 font-semibold hover:text-accent">
                         <Flag value={r.country} size={14} fallback="LA" />

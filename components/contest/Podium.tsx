@@ -1,6 +1,6 @@
 "use client"
 
-import { ContestAvatar, resolveAvatar } from "@/components/contest/avatars"
+import { ContestAvatar, resolveAvatar, isPhoto } from "@/components/contest/avatars"
 import Flag from "@/components/contest/Flag"
 import { curSigned0, usd0 } from "@/components/contest/money"
 
@@ -244,7 +244,13 @@ function Standing({ place, who, prize, t, currency }: {
                 height: big ? "clamp(42px, 9cqw, 78px)" : "clamp(34px, 7.2cqw, 60px)",
               }}
             >
-              <ContestAvatar def={def} size={78} className="h-full w-full" />
+              {isPhoto(who.avatar) ? (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img src={who.avatar} alt="" referrerPolicy="no-referrer"
+                     className="h-full w-full rounded-full object-cover" />
+              ) : (
+                <ContestAvatar def={def} size={78} className="h-full w-full" />
+              )}
             </span>
           )}
           <span className="mt-[0.7cqw] flex max-w-full items-center justify-center gap-1">

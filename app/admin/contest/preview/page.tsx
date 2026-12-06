@@ -6,7 +6,7 @@ import { authOptions } from "@/lib/auth"
 import { isAdminEmail } from "@/lib/admin/auth"
 import {
   currentContest, contestBySlug, leaderboard, entryCount, allContests,
-  declaredWinners, showsResults,
+  declaredWinners, showsResults, rankBoard,
 } from "@/lib/contest/store"
 import ContestHome from "@/components/contest/ContestHome"
 
@@ -29,7 +29,7 @@ export const metadata: Metadata = {
 // three so the layout can be judged — and says loudly that this is a guess,
 // because the board is exactly what cannot be trusted at the end of a round.
 export default async function ResultsPreviewPage(
-  { searchParams }: { searchParams: Promise<{ slug?: string; w?: string }> }
+  { searchParams }: { searchParams: Promise<{ slug?: string; w?: string; stale?: string }> }
 ) {
   //  Open on a developer's own machine so the page can be looked at without
   //  a Google round-trip; on the deployed site it is admin-only as ever.
@@ -38,17 +38,31 @@ export default async function ResultsPreviewPage(
   const session = local ? null : await getServerSession(authOptions)
   if (!local && !isAdminEmail(session?.user?.email)) redirect("/")
 
-  const { slug, w } = await searchParams
+  const { slug, w, stale } = await searchParams
   const contest = slug ? await contestBySlug(slug) : await currentContest()
   if (!contest) {
     return <div className="mx-auto max-w-[640px] px-4 py-16 text-center text-[13px] text-bk-muted">No round found.</div>
   }
 
-  const [rows, entries, archive] = await Promise.all([
+  const [board, entries, archive] = await Promise.all([
     leaderboard(contest._id),
     entryCount(contest._id),
     allContests(),
   ])
+
+  //  ?stale=<hours> — judge this board as if the round had that silence limit,
+  //  for the preview only. Nothing is written and the round keeps its own
+  //  setting; it is here so the owner can see what a board full of rows
+  //  nobody has heard from actually looks like before a round depends on it.
+  const staleHours = Number(stale)
+  const rows = Number.isFinite(staleHours) && staleHours > 0
+    ? rankBoard(board, {
+        ddLimitPct: contest.ddLimitPct,
+        minTradeDays: contest.minTradeDays,
+        minTrades: contest.minTrades,
+        staleHours,
+      })
+    : board
 
   //  ?w=<login>,<login>,<login> — try a line-up before committing it in the
   //  Studio. A dash leaves that place empty, which is how round 1 ends: two
@@ -99,6 +113,11 @@ export default async function ResultsPreviewPage(
           {fromTryout && (
             <span className="rounded-bk border border-warn-line px-2 py-0.5 font-semibold">
               ລອງຈັດອັນດັບຈາກ URL — ຍັງບໍ່ໄດ້ບັນທຶກໃສ່ Studio
+            </span>
+          )}
+          {Number.isFinite(staleHours) && staleHours > 0 && (
+            <span className="rounded-bk border border-warn-line px-2 py-0.5 font-semibold">
+              ລອງເກນ &quot;ບໍ່ອັບເດດເກີນ {staleHours} ຊົ່ວໂມງ&quot; — ຕົວຢ່າງເທົ່ານັ້ນ ຍັງບໍ່ໄດ້ຕັ້ງໃສ່ຮອບ
             </span>
           )}
           {guessing && (

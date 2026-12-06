@@ -38,7 +38,15 @@ export async function POST(req: Request) {
   const mtServer    = clean(body.mtServer, 64)
   // One of the ids in components/contest/avatars; anything else is
   // dropped and the board derives a mark instead.
-  const avatar      = clean(body.avatar, 24).toLowerCase().replace(/[^a-z]/g, "")
+  //
+  // "photo" is the exception and it is not a URL from the form: the form
+  // asks for the member's own picture and the server fetches it from their
+  // session. Taking a link the browser sent would put any address someone
+  // typed onto a public board — a tracker, or an image loaded from anywhere.
+  const avatarId    = clean(body.avatar, 24).toLowerCase().replace(/[^a-z]/g, "")
+  const photo       = String(session?.user?.image ?? "")
+  const avatar      = (avatarId === "photo" && /^https:\/\//i.test(photo))
+                        ? photo : avatarId === "photo" ? "" : avatarId
   // Read-only password. Checked for length only — whether it actually works
   // is for the admin to find out by logging in, which is the point of it.
   const investor    = clean(body.investor, 64)

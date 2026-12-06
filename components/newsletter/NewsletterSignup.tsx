@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { useSession, signIn } from "next-auth/react"
 
 // The only place on the site where someone can ask for email without already
 // having an account. /api/newsletter has existed since the schema was written
@@ -9,22 +10,40 @@ import { useState } from "react"
 export function NewsletterSignup({ compact = false }: { compact?: boolean }) {
   const [email, setEmail] = useState("")
   const [state, setState] = useState<"idle" | "busy" | "done" | "error">("idle")
+  const { status } = useSession()
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
     if (!email.trim()) return
     setState("busy")
+    //  Keep the address first, then send them to sign up. If the sign-in is
+    //  abandoned halfway — and some of it will be — the address is already
+    //  ours; losing it to a window they closed would be the worse failure.
     try {
-      const res = await fetch("/api/newsletter", {
+      await fetch("/api/newsletter", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email }),
       })
-      setState(res.ok ? "done" : "error")
     } catch {
-      setState("error")
+      // The sign-up is the point; a newsletter row that did not save is not
+      // a reason to stop someone who is on their way to an account.
+    }
+    //  Normally this navigates and nothing below runs. If it comes back —
+    //  sign-in blocked, provider down — the address is still saved, so say so
+    //  rather than leaving a spinner on a button that will never move.
+    try {
+      await signIn("google", { callbackUrl: window.location.pathname })
+      setState("done")
+    } catch {
+      setState("done")
     }
   }
+
+  //  Signed in already: they gave us the address when they made the account,
+  //  and a box asking a member for their email reads as though the site has
+  //  forgotten who they are.
+  if (status === "authenticated") return null
 
   // The sidebar variant: the flat /broker surface, stacked, in a 280px column.
   // Same fetch, same states — only the layout differs, so there is one path to

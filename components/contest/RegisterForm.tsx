@@ -21,7 +21,7 @@ type Existing = { entryNo?: number; displayName?: string; mtLogin?: string; entr
 
 export default function RegisterForm({
   existing, contestTitle, earlyBirdCount, entries, open, full, rules, seats, requirements,
-  prizeTerms = [], prizes = [], broker, dates,
+  prizeTerms = [], prizes = [], broker, dates, photo = "",
 }: {
   existing: Existing
   contestTitle: string
@@ -44,6 +44,8 @@ export default function RegisterForm({
   broker?: string
   /** The round's own dates, so its written rules can ask for them. */
   dates?: { registerOpenAt?: string; startAt?: string; endAt?: string; announceAt?: string }
+  /** The member's picture from their account, offered as their board mark. */
+  photo?: string
   seats: number
   requirements: {
     broker?: string; accountType?: string; symbol?: string
@@ -372,6 +374,8 @@ export default function RegisterForm({
           <AvatarPicker
             value={form.avatar}
             onChange={id => setForm(f => ({ ...f, avatar: id }))}
+            photo={photo}
+            photoLabel={t.avatarPhoto}
             seed={form.mtLogin || form.displayName}
             label={t.avatar}
             hint={t.avatarHint}

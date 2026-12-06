@@ -10,7 +10,7 @@ import { AVATARS, ContestAvatar, resolveAvatar } from "@/components/contest/avat
 // because "that fox is me" is how someone finds their own row on a phone.
 
 export default function AvatarPicker({
-  value, onChange, seed, label, hint,
+  value, onChange, seed, label, hint, photo, photoLabel,
 }: {
   value: string
   onChange: (id: string) => void
@@ -18,6 +18,9 @@ export default function AvatarPicker({
   seed: string
   label: string
   hint: string
+  /** The member's own picture from their account, when they have one. */
+  photo?: string
+  photoLabel?: string
 }) {
   const auto = resolveAvatar(undefined, seed || "x")
 
@@ -32,6 +35,24 @@ export default function AvatarPicker({
         )}
       </span>
       <div className="grid grid-cols-8 gap-1.5 sm:grid-cols-12">
+        {/* Their own face first. Most people who have one want it, and the
+            animals are for those who would rather not be recognised. */}
+        {!!photo && (
+          <button
+            type="button"
+            onClick={() => onChange(value === "photo" ? "" : "photo")}
+            title={photoLabel}
+            aria-label={photoLabel}
+            aria-pressed={value === "photo"}
+            className={`rounded-bk p-0.5 ${
+              value === "photo" ? "ring-2 ring-accent" : "opacity-80 hover:opacity-100"
+            }`}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={photo} alt="" referrerPolicy="no-referrer"
+                 className="aspect-square w-full rounded-[10px] object-cover" />
+          </button>
+        )}
         {AVATARS.map(a => (
           <button
             key={a.id} type="button"
