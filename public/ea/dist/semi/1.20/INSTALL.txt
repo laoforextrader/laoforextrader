@@ -91,6 +91,21 @@ SETTINGS
   plus the distance - the same arithmetic as before, with a distance you
   chose.
 
+  If you run AUTO, set this to 80.
+
+  AUTO is a machine left to trade on its own, and its numbers are measured
+  at 80. We ran the same two months on real ticks with nothing changed but
+  this setting: at 80 the account finished up 202,101 with a balance
+  drawdown of 8%; at 0 - the grid step, 150 - the same account was wiped
+  out, down 55,815, having gone through more than its whole balance. Same
+  window, same grid, same lot, same mode.
+
+  That is one measurement of one configuration over one two-month window,
+  and it says nothing about trading by hand: when you open and close the
+  rounds yourself, you are the thing that was missing from that test. But
+  if you are going to walk away and let it run, use the number it was
+  measured on.
+
   Two things worth knowing before you widen it.
 
     A wider take profit closes fewer baskets. This system earns by closing
