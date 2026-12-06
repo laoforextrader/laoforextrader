@@ -46,17 +46,18 @@ const EAS = {
     // not-yet-shipped placeholder and the card shows the real account.
     comingSoon: false,
   },
-  //  The build the contest runs on. No eaStats record yet, so the figures
-  //  read "—" rather than a number nobody measured: an invented percentage
-  //  on a page that hands out prize money is not a placeholder, it is a claim.
+  //  Downloaded and run on the reader's own account, not copied from ours,
+  //  so the card carries what it does and a download button — no returns,
+  //  because there is no account of ours here for a return to belong to.
   'ea-semiauto': {
     eaId: 'semi',
     name: 'Semi Auto',
-    sub: 'ເຄິ່ງອັດຕະໂນມັດ · ສັ່ງເປີດ-ປິດເອງໄດ້ · ໃຊ້ໃນການແຂ່ງຂັນ',
-    href: '/ea-system',
+    sub: 'ສັ່ງເປີດ-ປິດເອງໄດ້ທຸກເວລາ · ກຳນົດ Grid ແລະ TP ເອງ · ແລ່ນເທິງບັນຊີຂອງທ່ານເອງ · ໃຊ້ໃນການແຂ່ງຂັນ',
+    href: '/ea-system/semi-download',
     fallbackTotal: '—',
     fallbackMonth: '—',
     comingSoon: false,
+    download: true,
   },
   'ea-abs': {
     eaId: 'abs',
@@ -77,6 +78,7 @@ const EAS = {
     fallbackTotal: string
     fallbackMonth: string
     comingSoon?: boolean
+    download?: boolean
   }
 >
 
@@ -165,6 +167,7 @@ export default async function CTASelector({ type }: Props) {
         sub={ea.sub}
         href={ea.href}
         comingSoon={ea.comingSoon}
+        download={'download' in ea ? ea.download : false}
       />
     )
   }

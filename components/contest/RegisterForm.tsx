@@ -252,13 +252,13 @@ export default function RegisterForm({
                   ? (requirements.currency === "USD" ? "$" : "") + requirements.startBalance.toLocaleString("en-US", { maximumFractionDigits: 0 })
                   : "—"}</b></li>
               <li>• Symbol: {requirements.symbol}</li>
-              <li>• {t.reqAccountReady}</li>
+              <li>• {fill(t.reqAccountReady, vars)}</li>
               <li>• {t.reqRunner}</li>
             </ul>
             {requirements.signupUrl && (
               <a href={requirements.signupUrl} target="_blank" rel="noopener noreferrer"
                 className="mt-2 inline-block text-[12px] font-bold text-accent underline underline-offset-2">
-                {t.openAccount} ↗
+                {fill(t.openAccount, vars)} ↗
               </a>
             )}
           </div>
@@ -275,11 +275,11 @@ export default function RegisterForm({
                     {i + 1}
                   </span>
                   <p className="m-0 mt-[3px] text-[13.5px] leading-[1.75] text-bk-muted">
-                    {step}
+                    {fill(step, vars)}
                     {i === 0 && requirements.signupUrl && (
                       <a href={requirements.signupUrl} target="_blank" rel="noopener noreferrer"
                         className="ml-1.5 inline-flex items-center gap-1 whitespace-nowrap font-semibold text-accent">
-                        {t.openAccount} <External />
+                        {fill(t.openAccount, vars)} <External />
                       </a>
                     )}
                     {i === 3 && (

@@ -39,6 +39,13 @@ interface Props {
   href: string
   /** Pre-launch: the numbers are placeholders, so they are not shown at all. */
   comingSoon?: boolean
+  /**
+   * An EA people download and run on their own account, rather than copy
+   * from ours. There is no account of ours to quote a return from, so the
+   * card shows what it does and a download button — and no figures, because
+   * the only honest figure here would be the reader's own.
+   */
+  download?: boolean
 }
 
 export default function EaCTA({
@@ -49,6 +56,7 @@ export default function EaCTA({
   sub,
   href,
   comingSoon = false,
+  download = false,
 }: Props) {
   // The figures arrive pre-formatted ("+500%", "-3.2%", "—"), so the sign is
   // read off the string rather than passed twice and allowed to disagree.
@@ -72,11 +80,11 @@ export default function EaCTA({
           <p className="m-0 mt-1 text-[13px] leading-relaxed text-bk-muted">{sub}</p>
         </div>
         <span className="shrink-0 whitespace-nowrap rounded-md border border-bk-line px-2 py-1 text-[11px] font-semibold text-bk-muted">
-          {comingSoon ? 'ກຳລັງຈະເປີດ' : 'ບັນຊີຈິງ'}
+          {download ? 'ດາວໂຫຼດໄປໃຊ້' : comingSoon ? 'ກຳລັງຈະເປີດ' : 'ບັນຊີຈິງ'}
         </span>
       </div>
 
-      {!comingSoon && (
+      {!comingSoon && !download && (
         <div className="border-t border-bk-line px-4 py-4 sm:px-5">
           <dl className="m-0 grid grid-cols-2 gap-4">
             <div className="min-w-0">
@@ -112,7 +120,7 @@ export default function EaCTA({
           onClick={() => trackClick({ target: `ea-cta-${eaSlug}`, label: name, group: 'ea' })}
           className={`${btnSolid} w-full sm:w-auto`}
         >
-          {comingSoon ? 'ເບິ່ງລະບົບ' : 'Copy Trade'}
+          {download ? 'ດາວໂຫຼດ EA' : comingSoon ? 'ເບິ່ງລະບົບ' : 'Copy Trade'}
           <ArrowIcon size={15} />
         </Link>
       </div>
