@@ -28,7 +28,7 @@ export interface Contest {
   _id: string
   title: string
   slug: string
-  status: "register" | "live" | "judging" | "done"
+  status: "upcoming" | "register" | "live" | "judging" | "done"
   broker?: string
   accountType?: string
   startBalance?: number
@@ -198,38 +198,81 @@ export async function currentContest(): Promise<Contest | null> {
   return memo("contest:current", 60_000, currentContestFresh)
 }
 
+/**
+ * Which part of its life a round is in, worked out from its own dates.
+ *
+ * The status field in the Studio used to decide this, which meant a round
+ * opened when somebody was at a keyboard to tick it. Registration for round
+ * 2 opens at eight in the morning precisely so there is a person awake to
+ * answer the people signing up — not so that person has to start the round
+ * by hand before they can do that.
+ *
+ * `resultsPublished` is still the owner's own switch and still wins: the
+ * board at the final whistle is not the result, and only a human who has
+ * checked the accounts may say otherwise.
+ */
+export function phaseOf(c: Contest, now: number = Date.now()): Contest["status"] {
+  const ms = (s?: string) => (s ? Date.parse(s) : NaN)
+  const open = ms(c.registerOpenAt), start = ms(c.startAt), end = ms(c.endAt)
+  //  A round with no dates at all has nothing to go on, so whatever the
+  //  Studio says stands — that is the only way to drive one by hand.
+  if (!Number.isFinite(open) && !Number.isFinite(start)) return c.status
+  if (c.resultsPublished) return "done"
+  if (Number.isFinite(end) && now >= end) return "judging"
+  if (Number.isFinite(start) && now >= start) return "live"
+  if (Number.isFinite(open) && now >= open) return "register"
+  return "upcoming"
+}
+
+/** A round as the site should see it: its phase written into `status`. */
+function dated(c: Contest | null): Contest | null {
+  return c ? { ...c, status: phaseOf(c) } : null
+}
+
 async function currentContestFresh(): Promise<Contest | null> {
-  return sanityWrite.fetch<Contest | null>(
-    `*[_type == "contest" && status in ["live", "judging"]] | order(startAt desc)[0]{${CONTEST_FIELDS}}`
-  ).then(async live =>
-    live ?? sanityWrite.fetch<Contest | null>(
-      `*[_type == "contest" && status == "register"] | order(startAt asc)[0]{${CONTEST_FIELDS}}`
-    )
-  ).then(async open =>
-    open ?? sanityWrite.fetch<Contest | null>(
-      `*[_type == "contest" && status == "done"] | order(endAt desc)[0]{${CONTEST_FIELDS}}`
-    )
-  )
+  //  One query for every round, then the choice is made here, because the
+  //  phase is a function of the clock and GROQ cannot be asked about now.
+  //  There are two documents; there will not be two hundred.
+  const all = (await sanityWrite.fetch<Contest[]>(
+    `*[_type == "contest"] | order(startAt desc){${CONTEST_FIELDS}}`
+  ) ?? []).map(c => ({ ...c, status: phaseOf(c) }))
+
+  //  A round being fought, or judged, outranks one that has finished even
+  //  when a later round is already taking entries — during the two or three
+  //  judging days the page still shows the race people care about.
+  const pick = (s: Contest["status"]) => all.filter(c => c.status === s)
+  const byStart = (a: Contest, b: Contest) => Date.parse(a.startAt ?? "") - Date.parse(b.startAt ?? "")
+  const live = [...pick("live"), ...pick("judging")].sort(byStart).reverse()[0]
+  if (live) return live
+  const open = pick("register").sort(byStart)[0]
+  if (open) return open
+  const done = pick("done").sort((a, b) => Date.parse(a.endAt ?? "") - Date.parse(b.endAt ?? ""))
+  return done[done.length - 1] ?? null
 }
 
 export async function contestBySlug(slug: string): Promise<Contest | null> {
-  return sanityWrite.fetch<Contest | null>(
+  return dated(await sanityWrite.fetch<Contest | null>(
     `*[_type == "contest" && slug.current == $slug][0]{${CONTEST_FIELDS}}`, { slug }
-  )
+  ))
 }
 
 /** Every round that has actually run or opened, newest first. */
 export async function allContests(): Promise<Contest[]> {
   //  The archive strip. It changes when a round ends, so minutes-old is fine.
   //
-  //  A round with no status has not happened: it is a round being written,
-  //  waiting for the owner to open it. Without this it appeared in the strip
+  //  A round whose registration has not opened yet is not in the archive:
+  //  it is a round being written. Without this it appeared in the strip
   //  headed "past rounds" with a live link, so the next round leaked onto
   //  the results page the moment its document was created (seen 2026-12-06,
   //  round 2 showing up hours before registration opened).
-  return memo("contest:all", 300_000, () => sanityWrite.fetch<Contest[]>(
-    `*[_type == "contest" && defined(status)] | order(startAt desc){${CONTEST_FIELDS}}`
-  ))
+  //
+  //  Cached for a minute, not five: the strip is where a new round first
+  //  appears, and nobody should have to wait five minutes past eight.
+  return memo("contest:all", 60_000, async () =>
+    ((await sanityWrite.fetch<Contest[]>(
+      `*[_type == "contest"] | order(startAt desc){${CONTEST_FIELDS}}`
+    )) ?? []).map(c => ({ ...c, status: phaseOf(c) })).filter(c => c.status !== "upcoming")
+  )
 }
 
 /**
