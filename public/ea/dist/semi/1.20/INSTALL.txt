@@ -1,0 +1,139 @@
+TheRocket MegiSemi 1.20 - release build
+=======================================
+
+WHAT CHANGED SINCE 1.10
+
+  Take profit can now be your own. Until this build a basket closed 80
+  points from its average price whatever you set the grid to: set the grid
+  to 600 and it still closed at 80. They were two unrelated numbers.
+
+  TakeProfitPips is the new setting, and it starts at 0, which means "the
+  same distance as the grid step". Set the grid to 600 and the basket now
+  wants 600 points before it closes. Put a number in and that number is the
+  distance instead - 80 gives you exactly how the EA behaved before, which
+  is also how our own AUTO mode is measured.
+
+  This is for the people who trade by hand. Where a basket closes is the one
+  decision a manual trader wants to keep, and until now the EA kept it.
+
+  Read SETTINGS below before you change it: a wider take profit means
+  baskets close less often and are carried deeper, which is a different
+  trade from the one the default numbers were tested on.
+
+WHAT CHANGED SINCE 1.00
+  The EA no longer fires repeated orders into the daily market close. In
+  1.00 it retried every tick for the whole minute gold is shut, which the
+  broker rejected every time and which filled the log. It now waits and
+  retries with a widening pause. On the test window this changed the result
+  by +0.2 percent and left the worst drawdown identical to the cent, so it
+  is a change you should not be able to feel.
+
+  It also refuses to start if another EA of this family is already running
+  on the same account and symbol - see ONE PER ACCOUNT below.
+
+  The settings panel and log messages are now in English throughout.
+
+FILES
+  TheRocketMegiSemi.ex5   the Expert Advisor - this is the only file to install
+  Manual-EN.pdf               user manual, English
+  Manual-LO.pdf               user manual, Lao
+  INSTALL.txt                 this file
+
+INSTALL
+  1. In MT5: File > Open Data Folder > MQL5 > Experts
+  2. Copy TheRocketMegiSemi.ex5 into that folder
+  3. Back in MT5: right-click Navigator > Refresh
+
+FIRST RUN
+  1. Open a XAUUSD chart and switch it to M5. The EA needs M5.
+  2. Drag the EA onto the chart.
+  3. In the properties window tick:
+       Allow Algo Trading
+       Allow DLL imports        (needed for the licence check on a real account)
+  4. Press the Algo Trading button on the MT5 toolbar so it turns green.
+  5. Read the SETUP CHECK block at the bottom right of the panel and fix every
+     line that starts with FIX. When the last line says ALL OK you are ready.
+
+ONE PER ACCOUNT
+  Run only one EA of this family on an account. Every build shares the same
+  magic number, so two of them read each other's positions as their own and
+  will fight over the same baskets. From 1.10 the EA checks this itself: if
+  it finds another copy already working on this account and symbol it shows
+  an alert and does not start. Remove the older one from its chart and the
+  new one starts normally. If a copy crashed, its claim goes stale on its
+  own within 30 seconds and the next one takes over - there is nothing to
+  clean up by hand.
+
+  For the web dashboard, add this address under
+  Tools > Options > Expert Advisors > Allow WebRequest:
+       https://www.laoforextrader.com
+  Then open https://www.laoforextrader.com/semi, sign in with Google and enter
+  the account number and the key shown on the EA panel.
+
+SETTINGS
+  Four are exposed: mode at start, first lot, grid step, take profit.
+  Everything else is locked to the tested configuration. First lot, grid step
+  and the equity guard can also be changed at any time from the panel, the MT5
+  mobile app or the dashboard.
+
+  TakeProfitPips - how far price must travel from the basket's average
+  before the basket closes, in points.
+
+      0    the same as the grid step. This is the default. A grid of 150
+           closes at 150; a grid of 600 closes at 600.
+      80   what the EA did before this build, and the figure our own AUTO
+           mode is measured on. Set this if you want AUTO to behave exactly
+           as it is published.
+      any other number is that many points.
+
+  It is measured from the average price of the whole basket, not from your
+  first order, so a basket four levels deep needs price back to its average
+  plus the distance - the same arithmetic as before, with a distance you
+  chose.
+
+  Two things worth knowing before you widen it.
+
+    A wider take profit closes fewer baskets. This system earns by closing
+    rounds often, so fewer and larger is a different trade, not a bigger
+    version of the same one. Nothing is wrong if your profit per week falls
+    while each win grows.
+
+    A basket that has not closed keeps growing. The further away the target,
+    the longer a basket is carried and the deeper it goes while it waits.
+    Choose the distance with the size of your account in mind, not only with
+    the size of the win.
+
+  The grid step a basket uses is fixed when its first order opens. Change the
+  grid in the middle of a round and the baskets already open keep the old
+  one; the new value applies to the next round. Take profit follows the same
+  rule, because it is read from that locked grid step.
+
+  From the phone, place a pending order and type the command in the
+  Add comment box:
+       gs150   grid step = 150 points   used by the NEXT basket of each side
+       eg30    equity guard = 30%       takes effect at once
+  The EA deletes that order, applies the value and replies on your phone.
+  A grid step below the spread of the moment, or a guard outside 1-100, is
+  refused and the EA tells you why. Pending orders of 0.01 / 0.02 / 0.03 lot
+  still switch the mode to MANUAL / SEMI / AUTO.
+
+LICENCE
+  Strategy Tester / Demo      free, no time limit, no network at all
+  Real account, licensed      no time limit
+  Real account, unlicensed    10 days from the first run, after which the EA
+                              opens no new basket - baskets already open are
+                              still managed until they close
+
+  To be licensed, send your MT5 account number. It unlocks within 5 minutes;
+  there is no new file to install.
+
+RISK
+  This EA averages down and has no stop loss by design. The risk it carries is
+  the whole account, not a fixed amount per trade. Use money you can afford to
+  lose entirely and keep the first lot small. Past results do not describe the
+  future: testing was done on a window in which gold rose strongly, and the
+  same settings lost money in other periods.
+
+CONTACT
+  therocketea@gmail.com   -   WhatsApp +856 20 9233 3353
+  https://laoforextrader.com

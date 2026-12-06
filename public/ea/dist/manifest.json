@@ -64,29 +64,29 @@
       "id": "semi",
       "name": "TheRocket MegiSemi",
       "blurb": "Semi-automatic - chart buttons, phone, web dashboard",
-      "version": "1.00",
+      "version": "1.20",
       "file": "TheRocketMegiSemi.ex5",
-      "url": "/ea/dist/semi/1.00/TheRocketMegiSemi.ex5",
-      "sha256": "835937a347d4b1d3ec563309728646574b5b365a2cb6e1f8ee181cea6e83a9f3",
-      "size": 289930,
+      "url": "/ea/dist/semi/1.20/TheRocketMegiSemi.ex5",
+      "sha256": "5c4b03d8736c99e624ce017fcfda793877b68c8ecf464563fe3a8616520b4d8c",
+      "size": 296588,
       "presetDir": "TheRocketMegiSemi",
       "presets": [],
       "docs": [
         {
           "file": "INSTALL.txt",
-          "url": "/ea/dist/semi/1.00/INSTALL.txt",
-          "sha256": "ac86a2bbec72f152b4f8b89c974fc286b174e2b2751ed52f95674a8485de05bb",
-          "size": 2951
+          "url": "/ea/dist/semi/1.20/INSTALL.txt",
+          "sha256": "36513a4977bf67b36a0b07281fbf2d17f7be494a9ec2a32e118352eedbfb3f22",
+          "size": 6729
         },
         {
           "file": "Manual-EN.pdf",
-          "url": "/ea/dist/semi/1.00/Manual-EN.pdf",
+          "url": "/ea/dist/semi/1.20/Manual-EN.pdf",
           "sha256": "00205ff0d719014bea1b77681ba4f45cb4b2b1067f5595266e4df0ca84412c90",
           "size": 282391
         },
         {
           "file": "Manual-LO.pdf",
-          "url": "/ea/dist/semi/1.00/Manual-LO.pdf",
+          "url": "/ea/dist/semi/1.20/Manual-LO.pdf",
           "sha256": "482491930bd1def9473ea15805e176f4e119fa62de0861e09a6228cd80be1043",
           "size": 536857
         }
@@ -96,19 +96,19 @@
       "id": "contest",
       "name": "TheRocket MegiSemi Contest",
       "blurb": "Contest build - reports to the leaderboard, entry code required",
-      "version": "1.02",
+      "version": "1.20",
       "file": "TheRocketMegiSemiContest.ex5",
-      "url": "/ea/dist/contest/1.02/TheRocketMegiSemiContest.ex5",
-      "sha256": "2973c124174dc096639863870f4aa2239d74f6ac3b2d61aad4f8d0ebe14cbe4e",
-      "size": 313380,
+      "url": "/ea/dist/contest/1.20/TheRocketMegiSemiContest.ex5",
+      "sha256": "ae38ba46860e2ad564992f9d860d2dc57557b4af725544f1fe93d91610c39e03",
+      "size": 326344,
       "presetDir": "TheRocketMegiSemiContest",
       "presets": [],
       "docs": [
         {
           "file": "INSTALL.txt",
-          "url": "/ea/dist/contest/1.02/INSTALL.txt",
-          "sha256": "0553fe909123ad12d252c280070c4c5d3f404a1f7650c9739b85835c9615ee66",
-          "size": 1421
+          "url": "/ea/dist/contest/1.20/INSTALL.txt",
+          "sha256": "d2c8ac7cc10aac1e6c04aca565ebc2df7cecbb54cb4ad8c105ff8620d38fd552",
+          "size": 1859
         }
       ]
     }
