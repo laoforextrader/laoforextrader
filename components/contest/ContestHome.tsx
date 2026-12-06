@@ -123,11 +123,52 @@ export default function ContestHome({
     { when: dayTime(contest.announceAt), title: t.phAnnounce, note: t.phAnnounceNote, on: contest.status === "done" },
   ]
 
+  //  The prize card. While a round is on it belongs beside the headline —
+  //  the money is why people enter. Once the result is up, nobody is
+  //  deciding whether to enter this round any more, so it moves down to sit
+  //  with what is still useful: the perk, the sponsors, the next round.
+  const prizeCard = (
+    <div className="overflow-hidden rounded-[16px] border border-bk-line bg-gradient-to-b from-[#11131a] to-bk-surface">
+      <div className="flex items-center justify-between border-b border-bk-line px-4 py-3 text-[11px] font-semibold uppercase tracking-[0.1em] text-bk-muted">
+        <span>{t.prizePool}</span>
+        <span>{contest.broker}</span>
+      </div>
+      <div className="px-4 pb-1.5 pt-[18px] text-center">
+        <b className="block font-mono text-[46px] font-bold leading-none tracking-[-0.02em] text-gold md:text-[56px]">
+          ${pool}
+        </b>
+        <span className="mt-2 block text-[12.5px] text-bk-muted">{t.poolNote}</span>
+      </div>
+      <div className="mt-4 grid grid-cols-3 gap-px border-t border-bk-line bg-bk-line">
+        {prizes.slice(0, 3).map((p, i) => (
+          <div key={i} className="bg-bk-surface px-1.5 py-3 text-center">
+            <span className={`flex items-center justify-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.06em] ${i === 0 ? "text-gold" : "text-bk-muted"}`}>
+              <Medal /> {p.place === 1 ? "1st" : p.place === 2 ? "2nd" : "3rd"}
+            </span>
+            <b className={`mt-1.5 block font-mono text-[20px] font-bold ${i === 0 ? "text-gold-ink" : ""}`}>
+              {typeof p.amount === "number" ? `$${p.amount}` : loc(p.label, lang)}
+            </b>
+    </div>
+        ))}
+      </div>
+      {cd && (
+        <div className="grid grid-cols-4 border-t border-bk-line">
+          {([[cd.d, t.days], [cd.h, t.hours], [cd.m, t.minutes], [cd.s, t.seconds]] as const).map(([v, unit], i) => (
+            <div key={unit} className={`px-1 py-3 text-center ${i ? "border-l border-bk-line" : ""}`}>
+              <b className="block font-mono text-[21px] font-medium tabular-nums">{pad(v as number)}</b>
+              <span className="text-[10px] tracking-[0.04em] text-bk-muted">{unit}</span>
+      </div>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+
   return (
     <div className="mx-auto max-w-[1100px]">
       <section className="relative overflow-hidden border-b border-bk-line">
         <CandleBand className="pointer-events-none absolute inset-x-0 bottom-0 h-[150px] text-bk-line opacity-30" />
-        <div className="relative grid gap-6 px-4 py-7 sm:px-8 md:grid-cols-[1.08fr_0.92fr] md:items-center md:gap-10 md:py-11">
+        <div className={`relative grid gap-6 px-4 py-7 sm:px-8 md:items-center md:gap-10 md:py-11 ${done ? "" : "md:grid-cols-[1.08fr_0.92fr]"}`}>
           <div>
             <div className="flex items-center justify-between gap-3">
               <span className={`inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.1em] ${
@@ -227,45 +268,12 @@ export default function ContestHome({
             )}
           </div>
 
-          <div className="overflow-hidden rounded-[16px] border border-bk-line bg-gradient-to-b from-[#11131a] to-bk-surface">
-            <div className="flex items-center justify-between border-b border-bk-line px-4 py-3 text-[11px] font-semibold uppercase tracking-[0.1em] text-bk-muted">
-              <span>{t.prizePool}</span>
-              <span>{contest.broker}</span>
-            </div>
-            <div className="px-4 pb-1.5 pt-[18px] text-center">
-              <b className="block font-mono text-[46px] font-bold leading-none tracking-[-0.02em] text-gold md:text-[56px]">
-                ${pool}
-              </b>
-              <span className="mt-2 block text-[12.5px] text-bk-muted">{t.poolNote}</span>
-            </div>
-            <div className="mt-4 grid grid-cols-3 gap-px border-t border-bk-line bg-bk-line">
-              {prizes.slice(0, 3).map((p, i) => (
-                <div key={i} className="bg-bk-surface px-1.5 py-3 text-center">
-                  <span className={`flex items-center justify-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.06em] ${i === 0 ? "text-gold" : "text-bk-muted"}`}>
-                    <Medal /> {p.place === 1 ? "1st" : p.place === 2 ? "2nd" : "3rd"}
-                  </span>
-                  <b className={`mt-1.5 block font-mono text-[20px] font-bold ${i === 0 ? "text-gold-ink" : ""}`}>
-                    {typeof p.amount === "number" ? `$${p.amount}` : loc(p.label, lang)}
-                  </b>
-                </div>
-              ))}
-            </div>
-            {cd && (
-              <div className="grid grid-cols-4 border-t border-bk-line">
-                {([[cd.d, t.days], [cd.h, t.hours], [cd.m, t.minutes], [cd.s, t.seconds]] as const).map(([v, unit], i) => (
-                  <div key={unit} className={`px-1 py-3 text-center ${i ? "border-l border-bk-line" : ""}`}>
-                    <b className="block font-mono text-[21px] font-medium tabular-nums">{pad(v as number)}</b>
-                    <span className="text-[10px] tracking-[0.04em] text-bk-muted">{unit}</span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
+          {!done && prizeCard}
         </div>
       </section>
 
       <div className="px-4 sm:px-8">
-        {!!contest.perks?.length && (
+        {!!contest.perks?.length && !done && (
           <section className="py-6">
             <div className="flex items-center gap-3 rounded-bk border border-gold-line bg-gold-soft px-4 py-3.5 text-[13px] text-gold-ink">
               <span className="text-[19px] text-gold"><Gift /></span>
@@ -279,6 +287,8 @@ export default function ContestHome({
           </section>
         )}
 
+        {/* What to set up before entering — for a round still taking entries. */}
+        {!done && (
         <section className="border-t border-bk-line py-6">
           <div className="mb-3.5 flex items-baseline justify-between gap-3">
             <h2 className="text-[16px] font-bold tracking-[-0.01em]">{t.requirements}</h2>
@@ -298,6 +308,7 @@ export default function ContestHome({
             ))}
           </dl>
         </section>
+        )}
 
         {/* Dates to come, for a round that still has some. */}
         {!done && (
@@ -364,10 +375,26 @@ export default function ContestHome({
                  showPodium={!done}
                  limits={{ ddLimitPct: contest.ddLimitPct, minTradeDays: contest.minTradeDays,
                            minTrades: contest.minTrades }} />
-          <p className="mt-3 flex items-center gap-2 text-[11.5px] text-bk-muted">
-            <Info /> {t.unverified}
-          </p>
+          {!done && (
+            <p className="mt-3 flex items-center gap-2 text-[11.5px] text-bk-muted">
+              <Info /> {t.unverified}
+            </p>
+          )}
         </section>
+
+        {done && (
+          <section className="border-t border-bk-line py-6">
+            {/* The card carries its own heading; a section title above it
+                said the same words twice. */}
+            <div className="max-w-[420px]">{prizeCard}</div>
+            {!!contest.perks?.length && (
+              <div className="mt-3 flex items-center gap-3 rounded-bk border border-gold-line bg-gold-soft px-4 py-3.5 text-[13px] text-gold-ink">
+                <span className="text-[19px] text-gold"><Gift /></span>
+                <span>{loc(contest.perks[0].text, lang)}</span>
+              </div>
+            )}
+          </section>
+        )}
 
         {!!contest.sponsors?.length && (
           <section className="border-t border-bk-line py-6">
