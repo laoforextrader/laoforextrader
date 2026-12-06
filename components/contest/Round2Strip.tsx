@@ -78,7 +78,11 @@ export default function Round2Strip({
       <span aria-hidden className="ct-sweep pointer-events-none absolute inset-y-0 -left-1/3 w-1/3" />
 
       <div className="relative flex flex-wrap items-center gap-x-5 gap-y-3">
-        <div className="min-w-0 flex-1">
+        {/* A width to ask for, not just a share of what is left. Without a
+            basis this column kept shrinking instead of wrapping, so on a
+            phone the heading came out one word per line while the clock and
+            the button held their size beside it. */}
+        <div className="min-w-0 flex-1 basis-[210px]">
           <span className="inline-flex items-center gap-2 text-[10.5px] font-semibold uppercase tracking-[0.12em]">
             <span className="ct-dot relative h-[6px] w-[6px] rounded-full bg-[#4d7cfe]" />
             <span className="text-[#8fb4ff]">{t.tag}</span>
@@ -98,7 +102,7 @@ export default function Round2Strip({
         </div>
 
         {!open && (
-          <div className="text-left sm:text-right">
+          <div className="shrink-0 text-left sm:text-right">
             <span className="block text-[9.5px] font-semibold uppercase tracking-[0.12em] text-white/40">
               {t.opensIn}
             </span>

@@ -9,7 +9,7 @@ import { Medal, Clock, Users, Chart, Gift, Info, Arrow, CandleBand } from "@/com
 import Sponsors from "@/components/contest/Sponsors"
 import Board from "@/components/contest/Board"
 import Podium, { type PodiumWinner } from "@/components/contest/Podium"
-import { money, round0, pad } from "@/components/contest/money"
+import { money, pad } from "@/components/contest/money"
 
 // The public face of a round.
 //
@@ -91,17 +91,22 @@ export default function ContestHome({
   const perks = contest.earlyBirdCount ?? 0
   const perksLeft = Math.max(0, perks - entries)
 
+  //  The round is showing its result, not its race. Driven by the winners
+  //  the page was handed, so a round whose dates have passed but whose
+  //  result the owner has not published yet still reads as a live board.
+  const done = !!winners?.length
+  //  A clock counts down to the thing people are waiting for, and once the
+  //  result is up there is nothing left to wait for — the announcement has
+  //  already happened on this page. Counting to `announceAt` after that just
+  //  ticks beside a result everyone can already read.
   const cd = useCountdown(
+    done ? undefined :
     contest.status === "register" ? contest.startAt :
     contest.status === "live" ? contest.endAt :
     contest.announceAt
   )
   //  "far" = รอบนี้ยังแข่งอยู่และยังไม่ใกล้วันจบ -> ช่องนั้นยังเป็นกล่องปิดรับตามเดิม
   const r2 = useRound2Phase(contest.endAt)
-  //  The round is showing its result, not its race. Driven by the winners
-  //  the page was handed, so a round whose dates have passed but whose
-  //  result the owner has not published yet still reads as a live board.
-  const done = !!winners?.length
   const prizes = [...(contest.prizes ?? [])].sort((a, b) => (a.place ?? 9) - (b.place ?? 9))
   //  What the round actually was. "In profit" is the honest headline for a
   //  martingale contest: in round 1 it was 2 of 20.
@@ -294,6 +299,8 @@ export default function ContestHome({
           </dl>
         </section>
 
+        {/* Dates to come, for a round that still has some. */}
+        {!done && (
         <section className="border-t border-bk-line py-6">
           <div className="mb-3.5 flex items-baseline justify-between gap-3">
             <h2 className="text-[16px] font-bold tracking-[-0.01em]">{t.schedule}</h2>
@@ -322,6 +329,7 @@ export default function ContestHome({
             ))}
           </div>
         </section>
+        )}
 
         {done && (
           <section className="border-t border-bk-line py-6">
@@ -342,10 +350,6 @@ export default function ContestHome({
                 </div>
               ))}
             </div>
-            <p className="mt-3 flex items-start gap-2 text-[11.5px] leading-[1.6] text-bk-muted">
-              <span className="mt-[2px] shrink-0"><Info /></span>
-              {t.finalLede}
-            </p>
           </section>
         )}
 
@@ -368,22 +372,6 @@ export default function ContestHome({
         {!!contest.sponsors?.length && (
           <section className="border-t border-bk-line py-6">
             <Sponsors sponsors={contest.sponsors} lang={lang} title={t.sponsors} />
-          </section>
-        )}
-
-        {contest.status === "done" && !!contest.winners?.length && (
-          <section className="border-t border-bk-line py-6">
-            <h2 className="mb-3 text-[16px] font-bold">{t.winners}</h2>
-            <ul className="flex flex-col gap-2">
-              {contest.winners.map((w, i) => (
-                <li key={i} className="flex items-baseline gap-2.5 text-[13px]">
-                  <span className={w.place === 1 ? "text-gold" : "text-bk-muted"}><Medal /></span>
-                  <span className="font-bold">{w.entry?.displayName ?? "—"}</span>
-                  <span className="font-mono text-[12px] text-ok">{round0(w.verifiedProfit)}</span>
-                  <span className="text-[11px] text-bk-muted">{t.verified}</span>
-                </li>
-              ))}
-            </ul>
           </section>
         )}
 
