@@ -20,14 +20,20 @@ export const round0 = (v?: number) =>
 export const signed0 = (v?: number) =>
   typeof v === "number" ? (v >= 0 ? "+" : "") + round0(v) : "—"
 
-//  Every figure on the board carries its unit, written after the number the
-//  way a person says it: "100,000 USD". Owner's call — a unit in the column
-//  head alone leaves each row ambiguous once a row is read on its own.
-const UNIT: Record<string, string> = { USD: "USD", cent: "¢" }
+//  Every figure on the board carries its unit — a row read on its own is
+//  ambiguous when only the column head says what the number is. As a symbol
+//  against the number, not the word after it: "USD" on every figure of every
+//  row was the widest thing in the table, and the drawdown had nowhere to go.
+//
+//  The sign stays outermost, the way money is written: "-$1,234", not "$-1,234".
+const UNIT: Record<string, string> = { USD: "$", cent: "¢" }
 
 export const withUnit = (text: string, currency?: string) => {
   const u = currency ? UNIT[currency] : ""
-  return u ? `${text} ${u}` : text
+  if (!u) return text
+  if (u === "¢") return `${text}${u}`
+  const sign = /^[+-]/.test(text) ? text[0] : ""
+  return `${sign}${u}${sign ? text.slice(1) : text}`
 }
 
 //  The real money behind a cent-account number.

@@ -195,64 +195,68 @@ export default function Board({ rows, t, slug, currency, limits, showPodium = tr
             //  the two accounts the owner checked carried three lines each
             //  while the ones that blew up in public carried one.
             const blown = r.status === "blown" || (r.why ?? []).includes("blown")
-            //  Criteria other than that still need saying, since a big green
-            //  number sitting outside the prizes is the thing people query.
-            const otherWhy = (r.why ?? []).filter(k => k !== "blown")
             //  Past the round's silence limit: the row has already said so
             //  above, so the quiet reminder below must not repeat it.
-            const stale = otherWhy.includes("stale")
+            const stale = (r.why ?? []).includes("stale")
             return (
-              <tr key={r._id} className={`border-t border-bk-line ${place <= 3 && place > 0 ? "bg-bk-sunken/40" : ""}`}>
-                <td className="py-2.5 pr-2 text-center"><RankMark place={place} /></td>
-                <td className="py-2.5 pr-2">
+              <tr key={r._id} className={`border-t border-bk-line ${
+                place <= 3 && place > 0 ? "bg-bk-sunken/40" : ""
+              } ${
+                //  Past the round's silence limit the whole row goes grey —
+                //  name, mark, flag, every figure. Nobody has confirmed any
+                //  of it today, so none of it should read as current. It is
+                //  a quieter thing to say than a red verdict beside the
+                //  number, and it says the same: do not trust this line yet.
+                stale ? "opacity-55 grayscale" : ""
+              }`}>
+                <td className="py-2 pr-2 text-center"><RankMark place={place} /></td>
+                <td className="py-2 pr-2">
                   <span className="flex items-center gap-2">
-                    <Mark row={r} def={def} size={26} />
+                    <Mark row={r} def={def} size={24} />
                     <span className="min-w-0">
                       <Link href={`/contest/${slug}/${r.mtLogin}`} className="flex items-center gap-1.5 font-semibold hover:text-accent">
-                        <Flag value={r.country} size={14} fallback="LA" />
+                        <Flag value={r.country} size={13} fallback="LA" />
                         <span className="truncate">{r.displayName}</span>
                       </Link>
-                      <span className="block font-mono text-[10.5px] text-bk-muted">#{r.mtLogin}</span>
-                      {/* One word, and the note the owner wrote sits in the
-                          title so it is there for them without being on the
-                          page for everyone. */}
-                      {blown && (
-                        <span className="block text-[10.5px] font-bold text-bad"
-                              title={r.auditNote || undefined}>
-                          {t.blown}
-                        </span>
-                      )}
-                      {/* The whole point of the criteria: someone reading the
-                          board must see WHY a big number is not winning. */}
-                      {out && !!otherWhy.length && (
-                        <span className="block text-[10.5px] font-bold text-bad">
-                          {t.notEligible}
-                          <span className="font-normal text-bk-muted">
-                            {" · "}
-                            {otherWhy.map(k =>
-                              k === "dd" ? `${t.ddOver} ${limits?.ddLimitPct}%`
-                              : k === "trades" ? `${t.fewTrades} (${r.trades ?? 0}/${limits?.minTrades})`
-                              : k === "stale" ? `${t.noUpdate} ${r.staleFor ?? 0} ${t.hoursShort}`
-                              : `${t.fewDays} (${r.tradeDays ?? 0}/${limits?.minTradeDays})`
-                            ).join(" · ")}
-                          </span>
-                        </span>
-                      )}
-                      {/* Before the deadline, the same fact said quietly: a
-                          figure three hours old is not current either, and the
-                          contestant should be able to see that without having
-                          to fall off the ranking first. */}
-                      {!stale && (r.staleFor ?? 0) >= 2 && (
-                        <span className="block text-[10.5px] text-bk-muted">
-                          {t.lastUpdate} {r.staleFor} {t.hoursAgo}
-                        </span>
-                      )}
-                      {r.status === "flagged" && <span className="text-[10.5px] font-bold text-warn">{t.flagged}</span>}
-                      {r.status === "approved" && !r.lastSeen && <span className="text-[10.5px] text-bk-muted">{t.waitingEa}</span>}
+                      {/* Everything else about the row on one line. It used
+                          to be four stacked notes, which on a phone made a
+                          single contestant taller than the three below. */}
+                      <span className="flex flex-wrap items-center gap-x-1.5 font-mono text-[10.5px] leading-[1.6] text-bk-muted">
+                        <span>#{r.mtLogin}</span>
+                        {blown && (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            {/* The owner's own note sits in the title, where
+                                it is there for them without being on the
+                                page for everyone. */}
+                            <span className="font-sans font-bold text-bad" title={r.auditNote || undefined}>
+                              {t.blown}
+                            </span>
+                          </>
+                        )}
+                        {stale && (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span className="font-sans">{t.lastUpdate} {r.staleFor} {t.hoursAgo}</span>
+                          </>
+                        )}
+                        {r.status === "flagged" && (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span className="font-sans font-bold text-warn">{t.flagged}</span>
+                          </>
+                        )}
+                        {r.status === "approved" && !r.lastSeen && (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span className="font-sans">{t.waitingEa}</span>
+                          </>
+                        )}
+                      </span>
                     </span>
                   </span>
                 </td>
-                <td className="py-2.5 pr-2 text-right font-mono font-semibold tabular-nums">
+                <td className="py-2 pr-2 text-right font-mono font-semibold tabular-nums">
                   {cur0(r.equity, currency)}
                   {/* Only when it is worth saying: a basket being carried. */}
                   {float !== null && Math.abs(float) >= 1 && (
@@ -264,12 +268,19 @@ export default function Board({ rows, t, slug, currency, limits, showPodium = tr
                 <td className="hidden py-2.5 pr-2 text-right font-mono tabular-nums text-bk-muted sm:table-cell">
                   {cur0(r.balance, currency)}
                 </td>
-                <td className={`py-2.5 text-right font-mono font-semibold tabular-nums ${blown && (r.profit ?? 0) > 0 ? "text-bk-muted line-through" : tone}`}>
+                <td className={`py-2 text-right font-mono font-semibold tabular-nums ${blown && (r.profit ?? 0) > 0 ? "text-bk-muted line-through" : tone}`}>
                   {curSigned0(r.profit, currency)}
                   {/* The dollar value of the same number, for a cent account. */}
                   {!(blown && (r.profit ?? 0) > 0) && usd0(r.profit, currency) && (
                     <span className="block text-[10px] font-normal text-bk-muted">{usd0(r.profit, currency)}</span>
                   )}
+                  {/* Drawdown rides under the profit on a phone, where its
+                      own column is hidden. It is half of what the round is
+                      judged on; a board that shows only the winning half is
+                      the wrong board to read on the device most people use. */}
+                  <span className={`block text-[10px] font-normal sm:hidden ${ddOver ? "font-semibold text-bad" : "text-bk-muted"}`}>
+                    DD {typeof r.maxDDPct === "number" ? `${r.maxDDPct.toFixed(1)}%` : "—"}
+                  </span>
                 </td>
                 <td className={`hidden py-2.5 pl-2 text-right font-mono tabular-nums sm:table-cell ${tone}`}>
                   {typeof r.profitPct === "number" ? r.profitPct.toFixed(1) : "—"}
