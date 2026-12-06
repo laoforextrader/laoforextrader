@@ -48,6 +48,9 @@ export interface Contest {
   perks?: ContestRule[]
   earlyBirdCount?: number
   rules?: ContestRule[]
+  //  The broker's own conditions for paying out, kept apart from the
+  //  contest rules: a reader must be able to tell whose condition it is.
+  prizeTerms?: ContestRule[]
   sponsors?: ContestSponsor[]
   recap?: LocaleText
   maxEntries?: number
@@ -109,7 +112,7 @@ export interface ContestLimits {
 const CONTEST_FIELDS = `
   _id, title, "slug": slug.current, status, broker, accountType, startBalance,
   currency, symbol, brokerSignupUrl, registerOpenAt, startAt, endAt, announceAt,
-  prizes, perks, earlyBirdCount, rules, sponsors, recap, maxEntries,
+  prizes, perks, earlyBirdCount, rules, prizeTerms, sponsors, recap, maxEntries,
   ddLimitPct, minTradeDays, minTrades, staleHours, resultsPublished, finalNote,
   winners[]{ place, verifiedProfit, note, entry->{ _id, displayName, mtLogin, country, avatar, profit, profitPct } }
 `

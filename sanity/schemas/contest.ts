@@ -135,6 +135,14 @@ export const contestSchema = {
       type: "array",
       of: [{ type: "object", name: "rule", fields: [localeText("text", "ຂໍ້ຄວາມ")] }],
     },
+    //  ເງື່ອນໄຂຂອງໂບຣກເກີ ແຍກຈາກກະຕິກາຂອງການແຂ່ງຂັນ
+    //  ຄົນອ່ານຕ້ອງຮູ້ວ່າໃຜເປັນຜູ້ຕັ້ງເງື່ອນໄຂ — ຂອງພວກເຮົາ ຫຼື ຂອງໂບຣກ
+    {
+      name: "prizeTerms",
+      title: "ເງື່ອນໄຂການຮັບລາງວັນຂອງໂບຣກເກີ (ຂໍ້ຕໍ່ຂໍ້)",
+      type: "array",
+      of: [{ type: "object", name: "prizeTerm", fields: [localeText("text", "ຂໍ້ຄວາມ")] }],
+    },
     { name: "maxEntries", title: "ຮັບສູງສຸດ (0 = ບໍ່ຈຳກັດ)", type: "number", initialValue: 0 },
 
     // ─── ຜົນ (ໃສ່ຕອນປະກາດ) ───

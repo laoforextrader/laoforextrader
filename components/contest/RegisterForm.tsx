@@ -21,6 +21,7 @@ type Existing = { entryNo?: number; displayName?: string; mtLogin?: string; entr
 
 export default function RegisterForm({
   existing, contestTitle, earlyBirdCount, entries, open, full, rules, seats, requirements,
+  prizeTerms = [], prizes = [], broker,
 }: {
   existing: Existing
   contestTitle: string
@@ -31,6 +32,16 @@ export default function RegisterForm({
   full: boolean
   /** The round's own rules, written by the owner in all three languages. */
   rules: ContestRule[]
+  /**
+   * The broker's conditions for actually paying a prize — identity checks,
+   * a review, a hashtag. Its own section, never mixed into the rules above:
+   * a contestant has to be able to tell which conditions are ours and which
+   * belong to whoever is putting up the money.
+   */
+  prizeTerms?: ContestRule[]
+  /** What each place pays, so the reason to register is on the page. */
+  prizes?: Array<{ place?: number; amount?: number }>
+  broker?: string
   seats: number
   requirements: {
     broker?: string; accountType?: string; symbol?: string
@@ -183,6 +194,36 @@ export default function RegisterForm({
             </p>
           )}
 
+          {/* What is actually on offer. It sits above the requirements
+              because the requirements are the price of entry and nobody
+              reads a price before they know what they are buying. */}
+          {prizes.length > 0 && (
+            <section>
+              <h2 className="mb-2.5 flex flex-wrap items-baseline gap-x-2 text-[13px] font-extrabold uppercase tracking-wide">
+                {t.prizes}
+                <span className="font-mono text-[12px] font-bold normal-case tracking-normal text-gold">
+                  ${prizes.reduce((s, p) => s + (p.amount ?? 0), 0).toLocaleString("en-US")}
+                </span>
+                <span className="text-[11px] font-normal normal-case tracking-normal text-bk-muted">
+                  {t.poolNote}
+                </span>
+              </h2>
+              <ul className="m-0 grid list-none gap-px overflow-hidden rounded-bk border border-bk-line bg-bk-line p-0">
+                {prizes.map((p, i) => (
+                  <li key={i} className="flex items-baseline justify-between gap-3 bg-bk-surface px-3.5 py-2.5 text-[13px]">
+                    <span className="text-bk-muted">
+                      {(p.place ?? 0) <= 3 ? ["🥇", "🥈", "🥉"][(p.place ?? 1) - 1] : null}
+                      {" "}{t.prizeLabel} {p.place}
+                    </span>
+                    <span className="font-mono font-bold tabular-nums">
+                      ${(p.amount ?? 0).toLocaleString("en-US")}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
           {/* The account has to exist and be funded correctly BEFORE this form
               is any use: the EA reports the starting balance and a wrong one is
               visible on day one. */}
@@ -256,6 +297,25 @@ export default function RegisterForm({
                     </li>
                   )
                 })}
+              </ul>
+            </section>
+          )}
+
+          {/* The broker's conditions, under their own heading with the
+              broker's name on it. Mixing these into the rules would read as
+              though we were the ones asking for a public review. */}
+          {prizeTerms.length > 0 && (
+            <section>
+              <h2 className="mb-2.5 text-[13px] font-extrabold uppercase tracking-wide">
+                {t.prizeTerms}{broker ? ` — ${broker}` : ""}
+              </h2>
+              <ul className="m-0 grid list-none gap-px overflow-hidden rounded-bk border border-bk-line bg-bk-line p-0">
+                {prizeTerms.map((r, i) => (
+                  <li key={i} className="grid grid-cols-[18px_1fr] gap-2.5 bg-bk-surface px-3.5 py-3 text-[13px] leading-[1.75] text-bk-muted">
+                    <span className="mt-[2px] font-mono text-[12px] font-bold text-gold">{i + 1}</span>
+                    <span>{loc(r.text, lang)}</span>
+                  </li>
+                ))}
               </ul>
             </section>
           )}
