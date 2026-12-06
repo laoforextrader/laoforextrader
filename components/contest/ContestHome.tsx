@@ -5,7 +5,7 @@ import Link from "next/link"
 import { DICT, LANGS, LANG_LABEL, loc, pickLang, shortDay, shortDayTime, type Lang } from "@/lib/contest/i18n"
 import Round2Strip, { useRound2Phase } from "@/components/contest/Round2Strip"
 import type { BoardRow, Contest } from "@/lib/contest/store"
-import { Medal, Clock, Users, Chart, Gift, Info, Arrow, CandleBand } from "@/components/contest/icons"
+import { Medal, Clock, Users, Chart, Gift, Info, Arrow, External, CandleBand } from "@/components/contest/icons"
 import Sponsors from "@/components/contest/Sponsors"
 import Board from "@/components/contest/Board"
 import Podium, { type PodiumWinner } from "@/components/contest/Podium"
@@ -43,6 +43,24 @@ function useCountdown(to?: string) {
   if (!to || left === null || !Number.isFinite(left) || left <= 0) return null
   const s = Math.floor(left / 1000)
   return { d: Math.floor(s / 86400), h: Math.floor(s / 3600) % 24, m: Math.floor(s / 60) % 60, s: s % 60 }
+}
+
+/**
+ * The current time, or null until the browser has it.
+ *
+ * Same reason as the countdown above: a clock that the server renders is
+ * already wrong when it lands, and React treats the difference as a failed
+ * hydration — which on this page used to throw away the dark theme.
+ */
+function useNow(everyMs = 30_000) {
+  const [now, setNow] = useState<number | null>(null)
+  useEffect(() => {
+    const tick = () => setNow(Date.now())
+    tick()
+    const id = setInterval(tick, everyMs)
+    return () => clearInterval(id)
+  }, [everyMs])
+  return now
 }
 
 export default function ContestHome({
@@ -117,11 +135,29 @@ export default function ContestHome({
   const dayTime = (iso?: string) => shortDayTime(iso, lang)
 
   const schedule = [
-    { when: dayTime(contest.registerOpenAt), title: t.phRegister, note: t.phRegisterNote, on: contest.status === "register" },
-    { when: dayTime(contest.startAt), title: t.phStart, note: t.phStartNote, on: contest.status === "live" },
-    { when: dayTime(contest.endAt), title: t.phEnd, note: t.phEndNote, on: contest.status === "judging" },
-    { when: dayTime(contest.announceAt), title: t.phAnnounce, note: t.phAnnounceNote, on: contest.status === "done" },
-  ]
+    { at: contest.registerOpenAt, when: dayTime(contest.registerOpenAt), title: t.phRegister },
+    { at: contest.startAt, when: dayTime(contest.startAt), title: t.phStart },
+    { at: contest.endAt, when: dayTime(contest.endAt), title: t.phEnd },
+    { at: contest.announceAt, when: dayTime(contest.announceAt), title: t.phAnnounce },
+  ].filter(s => !!s.at)
+
+  //  How far along the round is, as a fraction of the rail between the first
+  //  milestone and the last. Null until the browser supplies the time, so the
+  //  bar simply starts empty rather than drawing a server-side guess.
+  const now = useNow()
+  const stamps = schedule.map(s => Date.parse(s.at as string))
+  const passed = stamps.map(ms => now !== null && now >= ms)
+  const progress = (() => {
+    if (now === null || stamps.length < 2) return 0
+    const first = stamps[0], last = stamps[stamps.length - 1]
+    if (now <= first) return 0
+    if (now >= last) return 100
+    //  Walk segment by segment so the dot moves evenly between milestones
+    //  rather than racing through the short gaps and crawling the long ones.
+    const seg = stamps.findIndex((ms, i) => i > 0 && now < ms) - 1
+    const within = (now - stamps[seg]) / (stamps[seg + 1] - stamps[seg])
+    return ((seg + within) / (stamps.length - 1)) * 100
+  })()
 
   //  The prize card, for a round that is still taking entries: the money is
   //  why people enter. Once the result is up, each winner is standing on a
@@ -132,7 +168,10 @@ export default function ContestHome({
     <div className="overflow-hidden rounded-[16px] border border-bk-line bg-gradient-to-b from-[#11131a] to-bk-surface">
       <div className="flex items-center justify-between border-b border-bk-line px-4 py-3 text-[11px] font-semibold uppercase tracking-[0.1em] text-bk-muted">
         <span>{t.prizePool}</span>
-        <span>{contest.broker}</span>
+        {contest.brokerSignupUrl ? (
+          <a href={contest.brokerSignupUrl} target="_blank" rel="noopener noreferrer"
+             className="text-accent underline underline-offset-2">{contest.broker}</a>
+        ) : <span>{contest.broker}</span>}
       </div>
       <div className="px-4 pb-1.5 pt-[18px] text-center">
         <b className="block font-mono text-[46px] font-bold leading-none tracking-[-0.02em] text-gold md:text-[56px]">
@@ -152,6 +191,29 @@ export default function ContestHome({
     </div>
         ))}
       </div>
+      {/* Places past the podium, and anything that is not cash. Leaving
+          them off made a $300 pool look like a $260 one, and the souvenirs
+          the broker is giving away vanished entirely. */}
+      {prizes.length > 3 && (
+        <div className="grid gap-px border-t border-bk-line bg-bk-line"
+             style={{ gridTemplateColumns: `repeat(${Math.min(prizes.length - 3, 4)}, minmax(0, 1fr))` }}>
+          {prizes.slice(3).map((p, i) => (
+            <div key={i} className="bg-bk-surface px-1.5 py-2.5 text-center">
+              <span className="block text-[10px] font-semibold uppercase tracking-[0.06em] text-bk-muted">
+                {t.prizeLabel} {p.place}
+              </span>
+              <b className="mt-1 block font-mono text-[15px] font-bold">
+                {typeof p.amount === "number" ? `$${p.amount}` : loc(p.label, lang)}
+              </b>
+            </div>
+          ))}
+        </div>
+      )}
+      {!!loc(contest.prizeNote, lang) && (
+        <p className="m-0 border-t border-bk-line px-4 py-2.5 text-center text-[11.5px] leading-[1.6] text-bk-muted">
+          {loc(contest.prizeNote, lang)}
+        </p>
+      )}
       {cd && (
         <div className="grid grid-cols-4 border-t border-bk-line">
           {([[cd.d, t.days], [cd.h, t.hours], [cd.m, t.minutes], [cd.s, t.seconds]] as const).map(([v, unit], i) => (
@@ -201,7 +263,16 @@ export default function ContestHome({
 
             <div className="mt-4 flex flex-wrap gap-x-5">
               <span className="flex items-center gap-2 py-1.5 text-[12.5px] text-bk-muted">
-                <Chart /> {contest.broker} {contest.accountType} ·{" "}
+                <Chart />{" "}
+                {/* The broker's name is the first thing a reader wants to act
+                    on, and it was the one word on the page that did nothing. */}
+                {contest.brokerSignupUrl ? (
+                  <a href={contest.brokerSignupUrl} target="_blank" rel="noopener noreferrer"
+                     className="font-semibold text-accent underline underline-offset-2">
+                    {contest.broker}
+                  </a>
+                ) : contest.broker}{" "}
+                {contest.accountType} ·{" "}
                 <b className="font-mono font-medium text-bk-ink">{contest.symbol}</b>
               </span>
               <span className="flex items-center gap-2 py-1.5 text-[12.5px] text-bk-muted">
@@ -297,48 +368,80 @@ export default function ContestHome({
           </div>
           <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-bk border border-bk-line bg-bk-line md:grid-cols-4">
             {([
-              [t.broker, contest.broker ?? "—", false],
+              [t.broker, contest.broker ?? "—", false, contest.brokerSignupUrl],
               ["Account", `${contest.accountType ?? "—"} · ${t.demo}`, false],
               [t.startingBalance, money(contest.startBalance, contest.currency), true],
               ["Symbol", contest.symbol ?? "—", true],
-            ] as Array<[string, string, boolean]>).map(([k, v, mono]) => (
+            ] as Array<[string, string, boolean, string?]>).map(([k, v, mono, href]) => (
               <div key={k} className="bg-bk-surface px-3.5 py-3">
                 <dt className="mb-1.5 text-[10.5px] font-semibold uppercase tracking-[0.07em] text-bk-muted">{k}</dt>
-                <dd className={`m-0 text-[14px] font-semibold ${mono ? "font-mono" : ""}`}>{v}</dd>
+                <dd className={`m-0 text-[14px] font-semibold ${mono ? "font-mono" : ""}`}>
+                  {href ? (
+                    <a href={href} target="_blank" rel="noopener noreferrer"
+                       className="inline-flex items-center gap-1 text-accent underline underline-offset-2">
+                      {v} <External />
+                    </a>
+                  ) : v}
+                </dd>
               </div>
             ))}
           </dl>
         </section>
         )}
 
-        {/* Dates to come, for a round that still has some. */}
-        {!done && (
+        {/* The round's four dates, on one rail.
+            It was four stacked blocks with a sentence under each, which on a
+            phone pushed the leaderboard a screen and a half down for text
+            nobody needed twice. Horizontal, heading and time only — and the
+            rail fills as the round runs, so "where are we" is answered by
+            looking rather than by reading dates and doing the arithmetic. */}
+        {!done && schedule.length > 1 && (
         <section className="border-t border-bk-line py-6">
-          <div className="mb-3.5 flex items-baseline justify-between gap-3">
+          <div className="mb-5 flex items-baseline justify-between gap-3">
             <h2 className="text-[16px] font-bold tracking-[-0.01em]">{t.schedule}</h2>
             <span className="text-[11.5px] text-bk-muted">{t.serverTime}</span>
           </div>
-          <div className="grid md:grid-cols-4">
-            {schedule.map((s, i) => (
-              <div
-                key={s.title}
-                className={`relative border-l py-3.5 pl-6 md:border-l-0 md:border-t md:py-0 md:pl-0 md:pr-4 md:pt-6 ${
-                  i === 0 ? "border-l-transparent" : s.on ? "border-l-ok" : "border-l-bk-line"
-                } ${s.on ? "md:border-t-ok" : "md:border-t-bk-line"}`}
-              >
-                {/* The live phase breathes. It is the only thing on the page
-                    that says "you are here" without words, and the schedule
-                    is read at a glance more often than it is read at all. */}
-                <span
-                  className={`absolute left-[-5px] top-[17px] h-[9px] w-[9px] rounded-full md:left-0 md:top-[-5px] ${
-                    s.on ? "ct-phase bg-ok text-ok" : "bg-bk-line"
-                  }`}
-                />
-                <span className={`font-mono text-[11.5px] font-medium ${s.on ? "text-ok" : "text-bk-muted"}`}>{s.when}</span>
-                <strong className="mb-0.5 mt-1 block text-[13.5px] font-semibold">{s.title}</strong>
-                <small className="block text-[12px] leading-[1.5] text-bk-muted">{s.note}</small>
-              </div>
-            ))}
+          <div className="relative">
+            {/* the rail, and the part of it already behind us */}
+            <div className="absolute left-0 right-0 top-[7px] h-[2px] rounded-full bg-bk-line" />
+            <div
+              className="absolute left-0 top-[7px] h-[2px] rounded-full bg-ok"
+              style={{ width: `${progress}%`, transition: "width 900ms cubic-bezier(.4,0,.2,1)" }}
+            />
+            <ol className="relative m-0 grid list-none grid-cols-4 gap-1 p-0">
+              {schedule.map((s, i) => {
+                const done_ = passed[i]
+                //  The step we are inside: the last one reached, while a
+                //  later one is still ahead.
+                const here = done_ && !passed[i + 1] && i < schedule.length - 1
+                return (
+                  <li key={s.title} className="flex min-w-0 flex-col items-center text-center">
+                    <span
+                      className={`grid h-4 w-4 place-items-center rounded-full border-2 transition-colors duration-500 ${
+                        here ? "ct-phase border-ok bg-ok text-ok"
+                        : done_ ? "border-ok bg-ok"
+                        : "border-bk-line bg-bk-surface"
+                      }`}
+                    >
+                      {done_ && (
+                        <svg viewBox="0 0 10 10" className="h-[8px] w-[8px]" aria-hidden="true">
+                          <path d="M1.5 5.2 L4 7.5 L8.5 2.6" fill="none" stroke="#06231a"
+                                strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                        </svg>
+                      )}
+                    </span>
+                    <span className={`mt-2 font-mono text-[11px] font-medium leading-tight ${
+                      done_ ? "text-ok" : "text-bk-muted"}`}>
+                      {s.when}
+                    </span>
+                    <strong className={`mt-0.5 block text-[12px] font-semibold leading-tight ${
+                      done_ ? "" : "text-bk-muted"}`}>
+                      {s.title}
+                    </strong>
+                  </li>
+                )
+              })}
+            </ol>
           </div>
         </section>
         )}

@@ -29,7 +29,7 @@ import { trackClick } from '@/lib/trackClick'
 import { ArrowIcon, btnSolid } from '@/components/broker/review/BrokerBits'
 
 interface Props {
-  name: 'SGrid' | 'MegiHedge v2.0' | 'ABS v2.0'
+  name: string
   /** Pre-formatted, e.g. "+500%". "—" when live data exists but is silent. */
   totalGain: string
   /** The month the figure belongs to, resolved by key upstream. */

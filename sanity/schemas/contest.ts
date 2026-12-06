@@ -125,6 +125,9 @@ export const contestSchema = {
       type: "array",
       of: [{ type: "object", name: "perk", fields: [localeText("text", "ຂໍ້ຄວາມ")] }],
     },
+    //  ບ່ອນຂຽນລາງວັນທີ່ບໍ່ແມ່ນເງິນ (ເຊັ່ນ ລາງວັນຊົມເຊີຍ ຂອງທີ່ລະນຶກ)
+    //  ຕາຕະລາງລາງວັນສະແດງສະເພາະຈຳນວນເງິນ ສ່ວນແຖວນີ້ເປັນຂໍ້ຄວາມ
+    localeText("prizeNote", "ແຖວທ້າຍຕາຕະລາງລາງວັນ (ບໍ່ບັງຄັບ)", 2),
     { name: "earlyBirdCount", title: "ຈຳນວນຄົນທຳອິດທີ່ໄດ້ສິດທິພິເສດ", type: "number", initialValue: 5,
       description: "ເວັບນັບລຳດັບການລົງທະບຽນເອງ ແລະ ຕິດປ້າຍໃຫ້ຜູ້ທີ່ຢູ່ໃນຈຳນວນນີ້" },
 

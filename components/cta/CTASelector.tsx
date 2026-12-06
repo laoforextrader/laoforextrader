@@ -21,6 +21,7 @@ const BROKERS = {
   'broker-vantage':      { slug: 'vantage',      name: 'Vantage Markets',    registerUrl: 'https://www.vantagemarkets.com/?affid=NzExNDc=' },
   'broker-interstellar': { slug: 'interstellar', name: 'Interstellar Group', registerUrl: 'https://my.fisg.com/register/trader?link_id=qduy4q1d&referrer_id=W9cRXGUFs' },
   'broker-iux':          { slug: 'iux',          name: 'IUX',                registerUrl: 'http://iux.com/en/register?code=NMP0eN4X' },
+  'broker-oexn':         { slug: 'oexn',         name: 'OEXN',               registerUrl: 'https://live.oexn.global/link/vefoah' },
 } satisfies Record<string, { slug: string; name: string; registerUrl: string }>
 
 const EAS = {
@@ -45,6 +46,18 @@ const EAS = {
     // not-yet-shipped placeholder and the card shows the real account.
     comingSoon: false,
   },
+  //  The build the contest runs on. No eaStats record yet, so the figures
+  //  read "—" rather than a number nobody measured: an invented percentage
+  //  on a page that hands out prize money is not a placeholder, it is a claim.
+  'ea-semiauto': {
+    eaId: 'semi',
+    name: 'Semi Auto',
+    sub: 'ເຄິ່ງອັດຕະໂນມັດ · ສັ່ງເປີດ-ປິດເອງໄດ້ · ໃຊ້ໃນການແຂ່ງຂັນ',
+    href: '/ea-system',
+    fallbackTotal: '—',
+    fallbackMonth: '—',
+    comingSoon: false,
+  },
   'ea-abs': {
     eaId: 'abs',
     name: 'ABS v2.0',
@@ -58,7 +71,7 @@ const EAS = {
   string,
   {
     eaId: string
-    name: 'SGrid' | 'MegiHedge v2.0' | 'ABS v2.0'
+    name: string
     sub: string
     href: string
     fallbackTotal: string

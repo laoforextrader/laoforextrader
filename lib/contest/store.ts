@@ -45,6 +45,9 @@ export interface Contest {
   minTrades?: number
   staleHours?: number
   prizes?: ContestPrize[]
+  //  One line under the prize table for anything that is not a cash place —
+  //  consolation prizes, souvenirs from the broker.
+  prizeNote?: LocaleText
   perks?: ContestRule[]
   earlyBirdCount?: number
   rules?: ContestRule[]
@@ -112,7 +115,7 @@ export interface ContestLimits {
 const CONTEST_FIELDS = `
   _id, title, "slug": slug.current, status, broker, accountType, startBalance,
   currency, symbol, brokerSignupUrl, registerOpenAt, startAt, endAt, announceAt,
-  prizes, perks, earlyBirdCount, rules, prizeTerms, sponsors, recap, maxEntries,
+  prizes, prizeNote, perks, earlyBirdCount, rules, prizeTerms, sponsors, recap, maxEntries,
   ddLimitPct, minTradeDays, minTrades, staleHours, resultsPublished, finalNote,
   winners[]{ place, verifiedProfit, note, entry->{ _id, displayName, mtLogin, country, avatar, profit, profitPct } }
 `
