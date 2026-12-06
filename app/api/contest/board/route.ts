@@ -22,7 +22,8 @@ export async function GET(req: Request) {
     { slug: contest.slug, status: contest.status, rows,
       limits: { ddLimitPct: contest.ddLimitPct,
                 minTradeDays: contest.minTradeDays,
-                minTrades: contest.minTrades } },
+                minTrades: contest.minTrades,
+                staleHours: contest.staleHours } },
     // A contestant refreshing hard should not cost a Sanity query each time;
     // 15s is well inside the EA's own one-minute push interval, so nobody
     // sees a number older than the data could possibly be.

@@ -8,11 +8,15 @@
 // this file and read `registerOpenAt` off that document instead.
 //
 // The offset is written out as +07:00 so the intent cannot be misread: the
-// round opens at midnight in Vientiane, not at midnight on a broker server
-// and not at midnight UTC.
+// round opens at 08:00 in Vientiane, not on a broker server and not in UTC.
+//
+// Eight in the morning, not midnight: the owner has to be awake to answer the
+// people signing up. A round that opens while nobody is watching spends its
+// first eight hours with no one to approve an account or answer a question,
+// and those are the hours when every seat goes.
 
 export const ROUND2_OPEN_AT =
-  process.env.NEXT_PUBLIC_ROUND2_OPEN_AT || "2026-12-07T00:00:00+07:00"
+  process.env.NEXT_PUBLIC_ROUND2_OPEN_AT || "2026-12-07T08:00:00+07:00"
 
 /**
  * How early the teaser appears, counted back from the end of the round that is
@@ -71,8 +75,8 @@ export type Round2Copy = {
 export const ROUND2: Record<"en" | "th" | "lo", Round2Copy> = {
   en: {
     tag: "Round 2",
-    title: "Registration opens 7 December",
-    note: "Come back when the clock runs out — the seats go on the same morning.",
+    title: "Registration opens 7 December, 8am",
+    note: "Come back when the clock runs out — the seats go the same morning.",
     opensIn: "opens in",
     openNow: "open now",
     register: "Register",
@@ -81,7 +85,7 @@ export const ROUND2: Record<"en" | "th" | "lo", Round2Copy> = {
   },
   th: {
     tag: "รอบ 2",
-    title: "เปิดรับลงทะเบียน 7 ธันวาคม",
+    title: "เปิดรับลงทะเบียน 7 ธันวาคม 8:00 น.",
     note: "กลับมาเมื่อหมดเวลา — ที่นั่งเปิดให้จองเช้าวันเดียวกัน",
     opensIn: "เปิดในอีก",
     openNow: "เปิดรับแล้ว",
@@ -91,7 +95,7 @@ export const ROUND2: Record<"en" | "th" | "lo", Round2Copy> = {
   },
   lo: {
     tag: "ຮອບ 2",
-    title: "ເປີດຮັບລົງທະບຽນ 7 ທັນວາ",
+    title: "ເປີດຮັບລົງທະບຽນ 7 ທັນວາ 8 ໂມງເຊົ້າ",
     note: "ກັບມາເມື່ອໝົດເວລາ — ບ່ອນນັ່ງເປີດໃຫ້ຈອງເຊົ້າມື້ດຽວກັນ",
     opensIn: "ເປີດໃນອີກ",
     openNow: "ເປີດຮັບແລ້ວ",

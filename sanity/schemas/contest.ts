@@ -70,6 +70,10 @@ export const contestSchema = {
       description: "ວ່າງ = ບໍ່ຈຳກັດ · ເກີນນີ້ = ບໍ່ມີສິດຮັບລາງວັນ (ຍັງຢູ່ໃນຕາຕະລາງ)" },
     { name: "minTradeDays", title: "ຈຳນວນວັນທີ່ຕ້ອງເທຣດ (ຕ່ຳສຸດ)", type: "number" },
     { name: "minTrades", title: "ຈຳນວນອໍເດີ້ (ຕ່ຳສຸດ)", type: "number" },
+    //  ຖ້າ EA ຖືກປິດ ຫຼື ປິດຄອມພິວເຕີ ຕົວເລກບົນກະດານຈະຄ້າງ — ການປ່ອຍໃຫ້ຕົວເລກ
+    //  ທີ່ຄ້າງຍັງຖືອັນດັບຢູ່ ເທົ່າກັບການຫຼອກລວງຜູ້ແຂ່ງຄົນອື່ນ
+    { name: "staleHours", title: "ບໍ່ອັບເດດເກີນ (ຊົ່ວໂມງ) = ບໍ່ຕິດອັນດັບ", type: "number",
+      description: "ວ່າງ = ບໍ່ກວດ · ແນະນຳ 12" },
 
     // --- sponsors ---
     // Who paid for the round. Kept on the round rather than site-wide,

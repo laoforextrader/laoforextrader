@@ -43,6 +43,7 @@ export interface Contest {
   ddLimitPct?: number
   minTradeDays?: number
   minTrades?: number
+  staleHours?: number
   prizes?: ContestPrize[]
   perks?: ContestRule[]
   earlyBirdCount?: number
@@ -81,6 +82,10 @@ export interface BoardRow {
   status?: string
   lastSeen?: string
   tradeDays?: number
+  //  Hours since the EA last reported, worked out on the server and carried
+  //  on the row. A browser computing it at render time would disagree with
+  //  the HTML it was handed, and the whole page would lose hydration.
+  staleFor?: number
   //  Set by the ranking below, not stored: does this entry meet the round's
   //  own criteria. `why` holds the criteria it misses, as field names the UI
   //  turns into its own wording.
@@ -97,13 +102,15 @@ export interface ContestLimits {
   ddLimitPct?: number
   minTradeDays?: number
   minTrades?: number
+  //  How long a row may go unheard-of before it stops counting as a standing.
+  staleHours?: number
 }
 
 const CONTEST_FIELDS = `
   _id, title, "slug": slug.current, status, broker, accountType, startBalance,
   currency, symbol, brokerSignupUrl, registerOpenAt, startAt, endAt, announceAt,
   prizes, perks, earlyBirdCount, rules, sponsors, recap, maxEntries,
-  ddLimitPct, minTradeDays, minTrades, resultsPublished, finalNote,
+  ddLimitPct, minTradeDays, minTrades, staleHours, resultsPublished, finalNote,
   winners[]{ place, verifiedProfit, note, entry->{ _id, displayName, mtLogin, country, avatar, profit, profitPct } }
 `
 
@@ -173,9 +180,10 @@ async function leaderboardFresh(contestId: string): Promise<BoardRow[]> {
   //  contest document so a round is judged the way it was announced: round 1
   //  had no drawdown limit and must not acquire one retroactively because
   //  round 2 has one.
-  const res = await sanityWrite.fetch<{ lim: ContestLimits | null; rows: BoardRow[] }>(
+  const res = await sanityWrite.fetch<{ lim: any; rows: BoardRow[] }>(
     `{
-       "lim": *[_id == $id][0]{ ddLimitPct, minTradeDays, minTrades },
+       "lim": *[_id == $id][0]{ ddLimitPct, minTradeDays, minTrades, staleHours,
+                                resultsPublished, status },
        "rows": *[_type == "contestEntry" && contest._ref == $id &&
           status in ["approved", "active", "flagged", "blown"]]{
           _id, entryNo, displayName, mtLogin, country, avatar, equity, balance, profit, profitPct,
@@ -184,7 +192,19 @@ async function leaderboardFresh(contestId: string): Promise<BoardRow[]> {
      }`,
     { id: contestId }
   )
-  return rankBoard(res?.rows ?? [], res?.lim ?? {})
+  const raw = res?.lim ?? {}
+  //  The silence clock only runs while the race does. Once the owner has
+  //  published the result every EA goes quiet, and a clock still running
+  //  would turn every row stale at once — wiping out the ranks on the very
+  //  page that announces the winners.
+  const over = raw.resultsPublished === true || raw.status === "done"
+  const lim: ContestLimits = {
+    ddLimitPct: raw.ddLimitPct,
+    minTradeDays: raw.minTradeDays,
+    minTrades: raw.minTrades,
+    staleHours: over ? 0 : raw.staleHours,
+  }
+  return rankBoard(res?.rows ?? [], lim)
 }
 
 /**
@@ -200,8 +220,12 @@ async function leaderboardFresh(contestId: string): Promise<BoardRow[]> {
  * their own number for is not a rule, it is a trap.
  */
 export function rankBoard(rows: BoardRow[], lim: ContestLimits): BoardRow[] {
+  const now = Date.now()
   const judged = rows.map(r => {
     const why: string[] = []
+    const seen = r.lastSeen ? Date.parse(r.lastSeen) : NaN
+    const staleFor = Number.isFinite(seen)
+      ? Math.max(0, Math.floor((now - seen) / 3_600_000)) : undefined
     //  An account that is gone cannot win on a number that outlived it.
     //  This is not one of the round's optional criteria — it is true in
     //  every round, including the ones that set no criteria at all.
@@ -212,7 +236,18 @@ export function rankBoard(rows: BoardRow[], lim: ContestLimits): BoardRow[] {
         && (r.trades ?? 0) < lim.minTrades) why.push("trades")
     if (typeof lim.minTradeDays === "number" && lim.minTradeDays > 0
         && typeof r.tradeDays === "number" && r.tradeDays < lim.minTradeDays) why.push("days")
-    return { ...r, ok: why.length === 0, why }
+    //  A number nobody has heard confirmed in half a day is not a standing,
+    //  it is a guess. Two accounts in round 1 were still showing a profit
+    //  days after they had been wiped out, because their owners had turned
+    //  the EA off — the board was telling everyone else a lie it had no way
+    //  of knowing was a lie. So the row stays, with the hours on it, and
+    //  stops holding a rank until it reports again.
+    //
+    //  A row that has never reported at all is left alone: it carries no
+    //  number to be wrong about, and the table already says it is waiting.
+    if (typeof lim.staleHours === "number" && lim.staleHours > 0
+        && typeof staleFor === "number" && staleFor >= lim.staleHours) why.push("stale")
+    return { ...r, staleFor, ok: why.length === 0, why }
   })
   return judged.sort((a, b) =>
     (a.ok === b.ok) ? (b.profit ?? -Infinity) - (a.profit ?? -Infinity)

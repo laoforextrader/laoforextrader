@@ -183,6 +183,9 @@ export default function Board({ rows, t, slug, currency, limits, showPodium = tr
             //  Criteria other than that still need saying, since a big green
             //  number sitting outside the prizes is the thing people query.
             const otherWhy = (r.why ?? []).filter(k => k !== "blown")
+            //  Past the round's silence limit: the row has already said so
+            //  above, so the quiet reminder below must not repeat it.
+            const stale = otherWhy.includes("stale")
             return (
               <tr key={r._id} className={`border-t border-bk-line ${place <= 3 && place > 0 ? "bg-bk-sunken/40" : ""}`}>
                 <td className="py-2.5 pr-2 text-center"><RankMark place={place} /></td>
@@ -214,9 +217,19 @@ export default function Board({ rows, t, slug, currency, limits, showPodium = tr
                             {otherWhy.map(k =>
                               k === "dd" ? `${t.ddOver} ${limits?.ddLimitPct}%`
                               : k === "trades" ? `${t.fewTrades} (${r.trades ?? 0}/${limits?.minTrades})`
+                              : k === "stale" ? `${t.noUpdate} ${r.staleFor ?? 0} ${t.hoursShort}`
                               : `${t.fewDays} (${r.tradeDays ?? 0}/${limits?.minTradeDays})`
                             ).join(" · ")}
                           </span>
+                        </span>
+                      )}
+                      {/* Before the deadline, the same fact said quietly: a
+                          figure three hours old is not current either, and the
+                          contestant should be able to see that without having
+                          to fall off the ranking first. */}
+                      {!stale && (r.staleFor ?? 0) >= 2 && (
+                        <span className="block text-[10.5px] text-bk-muted">
+                          {t.lastUpdate} {r.staleFor} {t.hoursAgo}
                         </span>
                       )}
                       {r.status === "flagged" && <span className="text-[10.5px] font-bold text-warn">{t.flagged}</span>}

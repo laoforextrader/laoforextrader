@@ -34,6 +34,15 @@ export interface EaPayload {
     peakEquity?: number
     maxDDPct?: number          // measured tick by tick by the EA
     trades?: number            // closed deals
+    /**
+     * How many separate calendar days this account has closed a deal on.
+     *
+     * Counted from the account's own history by whatever is reporting, not
+     * accumulated here: a reader that logs in fresh must arrive at the same
+     * number as one that has been running all round, or the "traded at least
+     * N days" criterion would reward whoever left their computer on.
+     */
+    tradeDays?: number
     lots?: number              // total volume traded
     /**
      * Every balance deal except the account's first funding, as
@@ -283,6 +292,10 @@ export async function applyHeartbeat(
     //  latest number would mean a restart wipes the evidence.
     maxDDPct: Math.max(+(p.contest?.maxDDPct ?? 0).toFixed(2), +(entry.maxDDPct ?? 0)),
     trades: p.contest?.trades ?? 0,
+    //  Highest seen, like the drawdown above and for the same reason: a
+    //  reporter that restarts, or one reading a shorter slice of history,
+    //  must not be able to lower a day already earned.
+    tradeDays: Math.max(p.contest?.tradeDays ?? 0, +(entry.tradeDays ?? 0)),
     lots: +(p.contest?.lots ?? 0).toFixed(2),
     openPositions: p.positions?.count ?? 0,
     deposits: +deposits.toFixed(2),

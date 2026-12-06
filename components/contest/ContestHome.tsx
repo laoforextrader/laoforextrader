@@ -375,7 +375,7 @@ export default function ContestHome({
           <Board rows={board} t={t} slug={contest.slug} currency={contest.currency}
                  showPodium={!done}
                  limits={{ ddLimitPct: contest.ddLimitPct, minTradeDays: contest.minTradeDays,
-                           minTrades: contest.minTrades }} />
+                           minTrades: contest.minTrades, staleHours: contest.staleHours }} />
           {!done && (
             <p className="mt-3 flex items-center gap-2 text-[11.5px] text-bk-muted">
               <Info /> {t.unverified}
