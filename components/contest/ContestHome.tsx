@@ -123,10 +123,11 @@ export default function ContestHome({
     { when: dayTime(contest.announceAt), title: t.phAnnounce, note: t.phAnnounceNote, on: contest.status === "done" },
   ]
 
-  //  The prize card. While a round is on it belongs beside the headline —
-  //  the money is why people enter. Once the result is up, nobody is
-  //  deciding whether to enter this round any more, so it moves down to sit
-  //  with what is still useful: the perk, the sponsors, the next round.
+  //  The prize card, for a round that is still taking entries: the money is
+  //  why people enter. Once the result is up, each winner is standing on a
+  //  block with their prize on a chip beside their name, and a second copy
+  //  of the same three figures lower down is just the podium again in a
+  //  table.
   const prizeCard = (
     <div className="overflow-hidden rounded-[16px] border border-bk-line bg-gradient-to-b from-[#11131a] to-bk-surface">
       <div className="flex items-center justify-between border-b border-bk-line px-4 py-3 text-[11px] font-semibold uppercase tracking-[0.1em] text-bk-muted">
@@ -273,7 +274,7 @@ export default function ContestHome({
       </section>
 
       <div className="px-4 sm:px-8">
-        {!!contest.perks?.length && !done && (
+        {!!contest.perks?.length && (
           <section className="py-6">
             <div className="flex items-center gap-3 rounded-bk border border-gold-line bg-gold-soft px-4 py-3.5 text-[13px] text-gold-ink">
               <span className="text-[19px] text-gold"><Gift /></span>
@@ -381,20 +382,6 @@ export default function ContestHome({
             </p>
           )}
         </section>
-
-        {done && (
-          <section className="border-t border-bk-line py-6">
-            {/* The card carries its own heading; a section title above it
-                said the same words twice. */}
-            <div className="max-w-[420px]">{prizeCard}</div>
-            {!!contest.perks?.length && (
-              <div className="mt-3 flex items-center gap-3 rounded-bk border border-gold-line bg-gold-soft px-4 py-3.5 text-[13px] text-gold-ink">
-                <span className="text-[19px] text-gold"><Gift /></span>
-                <span>{loc(contest.perks[0].text, lang)}</span>
-              </div>
-            )}
-          </section>
-        )}
 
         {!!contest.sponsors?.length && (
           <section className="border-t border-bk-line py-6">
