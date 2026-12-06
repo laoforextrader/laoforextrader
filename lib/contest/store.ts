@@ -156,11 +156,17 @@ export async function contestBySlug(slug: string): Promise<Contest | null> {
   )
 }
 
-/** Every round, newest first — for the archive strip. */
+/** Every round that has actually run or opened, newest first. */
 export async function allContests(): Promise<Contest[]> {
   //  The archive strip. It changes when a round ends, so minutes-old is fine.
+  //
+  //  A round with no status has not happened: it is a round being written,
+  //  waiting for the owner to open it. Without this it appeared in the strip
+  //  headed "past rounds" with a live link, so the next round leaked onto
+  //  the results page the moment its document was created (seen 2026-12-06,
+  //  round 2 showing up hours before registration opened).
   return memo("contest:all", 300_000, () => sanityWrite.fetch<Contest[]>(
-    `*[_type == "contest"] | order(startAt desc){${CONTEST_FIELDS}}`
+    `*[_type == "contest" && defined(status)] | order(startAt desc){${CONTEST_FIELDS}}`
   ))
 }
 
