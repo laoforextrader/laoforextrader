@@ -441,6 +441,39 @@ export async function blockedLogins(): Promise<Set<string>> {
  * Registering again is possible with the same email and the same number —
  * that is what cancelling means, and the message says so plainly.
  */
+/**
+ * The message a winner gets.
+ *
+ * It carries the prize and asks for the one thing that has to come back
+ * before it can be paid — the bank details — and asks for all three parts at
+ * once. Asking for "your account number" gets a number with no bank and no
+ * name on it, and then the owner is three messages deep before any money
+ * moves. The place and the amount come from the round document, so the
+ * figure in the message is the figure that was published.
+ */
+export function waLinkWinner(
+  e: AdminEntry, contest: Contest, base: string, place: number, prize?: number
+): string {
+  const rank = place === 1 ? "ອັນດັບ 1 🥇" : place === 2 ? "ອັນດັບ 2 🥈" : "ອັນດັບ 3 🥉"
+  const money = typeof prize === "number" && prize > 0 ? `${prize} USD` : ""
+  return wa(e.whatsapp, [
+    `ຂໍສະແດງຄວາມຍິນດີ ${e.displayName} 🎉`,
+    ``,
+    `ທ່ານໄດ້ ${rank} ຂອງ "${contest.title}"`,
+    `ບັນຊີ MT5: ${e.mtLogin}`,
+    money ? `ລາງວັນ: ${money}` : ``,
+    ``,
+    `📊 ເບິ່ງຜົນຢ່າງເປັນທາງການ: ${base}/contest`,
+    ``,
+    `ເພື່ອໂອນລາງວັນ ກະລຸນາສົ່ງຂໍ້ມູນ 3 ຢ່າງນີ້ກັບມາ`,
+    `1) ຊື່ບັນຊີ (ຕາມໜ້າປຶ້ມ)`,
+    `2) ຊື່ທະນາຄານ`,
+    `3) ເລກບັນຊີ`,
+    ``,
+    `ສົ່ງມາໃນຂໍ້ຄວາມນີ້ໄດ້ເລີຍ ແລ້ວຈະໂອນໃຫ້ພາຍໃນ 3 ວັນລັດຖະການ`,
+  ].filter(Boolean))
+}
+
 export function waLinkCancelled(e: AdminEntry, contest: Contest, base: string, reasons: string[]): string {
   return wa(e.whatsapp, [
     `ສະບາຍດີ ${e.displayName} \u{1f44b}`,

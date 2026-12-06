@@ -34,6 +34,16 @@ export const contestEntrySchema = {
     // The animal mark beside their name on the board. Empty means the
     // board derives one from the MT5 login (components/contest/avatars).
     { name: "avatar", title: "Avatar", type: "string" },
+
+    //  ສິ່ງທີ່ເຈົ້າຂອງພົບຕອນເຂົ້າໄປເບິ່ງບັນຊີດ້ວຍຕົນເອງ.
+    //  ມັນເໜືອກວ່າທຸກຕົວເລກທີ່ EA ສົ່ງມາ ຍ້ອນ EA ອາດຢຸດສົ່ງໄປແລ້ວຫຼາຍວັນ.
+    {
+      name: "auditNote",
+      title: "ໝາຍເຫດຈາກການກວດດ້ວຍມື",
+      type: "string",
+      description:
+        'ເຊັ່ນ "EA ຢຸດສົ່ງ 25 ພ.ຈ. · ເຂົ້າເບິ່ງບັນຊີແລ້ວ ລ້າງພອດ" · ຖ້າໃສ່ ກະດານຈະຂີດຂ້າຕົວເລກກຳໄລເກົ່າ ແລະ ສະແດງຂໍ້ຄວາມນີ້ແທນ',
+    },
     { name: "country", title: "ປະເທດ", type: "string", readOnly: true },
 
     // ─── ບັນຊີ MT5 ───

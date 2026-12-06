@@ -78,7 +78,8 @@ function ReasonPicker({
 }
 
 export default function AdminEntryRow({
-  e, waWelcome, waApproved, waCancelled, waRemind, waDash, earlyBird, checks, blocked,
+  e, waWelcome, waApproved, waCancelled, waRemind, waDash, waWinner, winnerPlace,
+  earlyBird, checks, blocked,
 }: {
   e: AdminEntry
   /** Code and install link — ready the moment they register. */
@@ -91,6 +92,9 @@ export default function AdminEntryRow({
   waRemind: string
   /** The dashboard link, the MT5 login and the key. Needs e.dashKey. */
   waDash: string
+  /** Set only for a declared winner: the congratulations + bank details ask. */
+  waWinner?: string
+  winnerPlace?: number
   earlyBird: boolean
   checks: Readiness[]
   /** This person is already on the block list. */
@@ -239,6 +243,19 @@ export default function AdminEntryRow({
           can happen before this goes out, which is why it is not gated on
           approval any more. */}
       <div className="mt-2 flex flex-wrap items-center gap-2">
+        {/* A winner's row leads with the only message that still matters on
+            it. Gold for first, so the three are told apart at a glance in a
+            list where every other button is grey. */}
+        {waWinner && (
+          <a href={waWinner} target="_blank" rel="noopener noreferrer"
+            className={`rounded-bk border px-3 py-1.5 text-[12px] font-bold ${
+              winnerPlace === 1
+                ? "border-gold-line bg-gold-soft text-gold-ink"
+                : "border-ok-line bg-ok-soft text-ok-ink"
+            }`}>
+            🏆 WhatsApp: ຍິນດີ ອັນດັບ {winnerPlace} + ຂໍເລກບັນຊີ →
+          </a>
+        )}
         <a href={waWelcome} target="_blank" rel="noopener noreferrer"
           className="rounded-bk border border-bk-line bg-bk-sunken px-3 py-1.5 text-[12px] font-semibold text-bk-ink">
           WhatsApp: {earlyBird ? "code + VPS" : "send code"} →

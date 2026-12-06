@@ -51,6 +51,15 @@ export interface Contest {
   recap?: LocaleText
   maxEntries?: number
   winners?: Array<{ place?: number; verifiedProfit?: number; note?: string; entry?: any }>
+  //  The owner's own switch. A round whose dates have passed is still shown
+  //  as it was until this is ticked, because the board at the final whistle
+  //  is not the result: two accounts in round 1 were still reporting a
+  //  profit days after they had actually been wiped out, and only a human
+  //  logging in with the investor password could tell. Nothing publishes a
+  //  result here except a person who has checked it.
+  resultsPublished?: boolean
+  //  One line under the podium, in the owner's words.
+  finalNote?: LocaleText
 }
 
 /** A leaderboard row. Deliberately free of email, contact and entry code. */
@@ -77,6 +86,10 @@ export interface BoardRow {
   //  turns into its own wording.
   ok?: boolean
   why?: string[]
+  //  Set by the owner after logging into the account. It outranks every
+  //  number above it, which is the point: those numbers come from an EA
+  //  that may have stopped reporting days ago.
+  auditNote?: string
 }
 
 /** The round's own judging criteria. All optional — an empty one means none. */
@@ -90,7 +103,7 @@ const CONTEST_FIELDS = `
   _id, title, "slug": slug.current, status, broker, accountType, startBalance,
   currency, symbol, brokerSignupUrl, registerOpenAt, startAt, endAt, announceAt,
   prizes, perks, earlyBirdCount, rules, sponsors, recap, maxEntries,
-  ddLimitPct, minTradeDays, minTrades,
+  ddLimitPct, minTradeDays, minTrades, resultsPublished, finalNote,
   winners[]{ place, verifiedProfit, note, entry->{ _id, displayName, mtLogin, country, avatar, profit, profitPct } }
 `
 
@@ -166,7 +179,7 @@ async function leaderboardFresh(contestId: string): Promise<BoardRow[]> {
        "rows": *[_type == "contestEntry" && contest._ref == $id &&
           status in ["approved", "active", "flagged", "blown"]]{
           _id, entryNo, displayName, mtLogin, country, avatar, equity, balance, profit, profitPct,
-          maxDDPct, trades, tradeDays, openPositions, deposits, status, lastSeen
+          maxDDPct, trades, tradeDays, openPositions, deposits, status, lastSeen, auditNote
         }
      }`,
     { id: contestId }
@@ -189,6 +202,10 @@ async function leaderboardFresh(contestId: string): Promise<BoardRow[]> {
 export function rankBoard(rows: BoardRow[], lim: ContestLimits): BoardRow[] {
   const judged = rows.map(r => {
     const why: string[] = []
+    //  An account that is gone cannot win on a number that outlived it.
+    //  This is not one of the round's optional criteria — it is true in
+    //  every round, including the ones that set no criteria at all.
+    if (r.status === "blown") why.push("blown")
     if (typeof lim.ddLimitPct === "number" && lim.ddLimitPct > 0
         && typeof r.maxDDPct === "number" && r.maxDDPct > lim.ddLimitPct) why.push("dd")
     if (typeof lim.minTrades === "number" && lim.minTrades > 0
@@ -448,6 +465,45 @@ export async function earlyBirdWinners(contestId: string, howMany: number) {
     mtLogin: r.mtLogin,
     contact: r.contactEnc ? decryptPII(r.contactEnc) : "",
   }))
+}
+
+/**
+ * The three the owner declared, straight from the round document.
+ *
+ * Deliberately WITHOUT the fallback `podiumOf` has. The results page must
+ * never infer a winner from the board: the board is what got round 1 wrong,
+ * where two wiped-out accounts were still showing a profit. A place the
+ * owner did not fill stays empty, and the page says so.
+ */
+export function declaredWinners(contest: Contest): Array<{
+  place: number; displayName: string; mtLogin?: string; country?: string
+  avatar?: string; profit?: number; note?: string
+}> {
+  return (contest.winners ?? [])
+    .filter(w => w.entry && (w.place ?? 0) >= 1 && (w.place ?? 0) <= 3)
+    .map(w => ({
+      place: w.place as number,
+      displayName: w.entry?.displayName ?? "—",
+      mtLogin: w.entry?.mtLogin,
+      country: w.entry?.country,
+      avatar: w.entry?.avatar,
+      //  The checked figure wins over the one the EA last pushed.
+      profit: typeof w.verifiedProfit === "number" ? w.verifiedProfit : w.entry?.profit,
+      note: w.note,
+    }))
+    .sort((a, b) => a.place - b.place)
+}
+
+/**
+ * Is this round showing its results page?
+ *
+ * Both halves are required: the switch the owner ticks, and at least one
+ * declared winner. A tick with an empty winners list would publish a podium
+ * of three empty plinths, which is not a result — it is a mistake nobody
+ * would notice until a contestant asked where their name went.
+ */
+export function showsResults(contest: Contest): boolean {
+  return contest.resultsPublished === true && declaredWinners(contest).length > 0
 }
 
 /**

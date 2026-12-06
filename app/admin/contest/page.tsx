@@ -7,7 +7,7 @@ import { isAdminEmail } from "@/lib/admin/auth"
 import { currentContest, allContests, contestBySlug } from "@/lib/contest/store"
 import {
   adminEntries, waLinkWelcome, waLinkApproved, waLinkCancelled, waLinkRemind,
-  waLinkDashboard,
+  waLinkDashboard, waLinkWinner,
   isEarlyBird, readiness, blockList, blockedLogins,
 } from "@/lib/contest/admin"
 import AdminEntryRow from "@/components/contest/AdminEntryRow"
@@ -77,10 +77,27 @@ export default async function AdminContestPage(
   const ms = contest.startAt ? Date.parse(contest.startAt) - Date.now() : NaN
   const daysLeft = Number.isFinite(ms) ? Math.max(0, Math.ceil(ms / 86_400_000)) : null
 
-  const row = (e: (typeof entries)[number]) => (
+  //  Who the round says won, by MT5 login. Read from the round document so
+  //  the button appears the moment the owner fills the winners in, and never
+  //  from the board — the board is what got round 1 wrong.
+  const wonBy = new Map<string, { place: number; prize?: number }>()
+  for (const w of contest.winners ?? []) {
+    const login = w.entry?.mtLogin
+    if (!login || !w.place) continue
+    wonBy.set(login, {
+      place: w.place,
+      prize: (contest.prizes ?? []).find(p => p.place === w.place)?.amount,
+    })
+  }
+
+  const row = (e: (typeof entries)[number]) => {
+    const won = wonBy.get(e.mtLogin)
+    return (
     <AdminEntryRow
       key={e._id}
       e={e}
+      waWinner={won ? waLinkWinner(e, contest, base, won.place, won.prize) : undefined}
+      winnerPlace={won?.place}
       waWelcome={waLinkWelcome(e, contest, base, isEarlyBird(e, contest))}
       waApproved={waLinkApproved(e, contest, base)}
       // The reason is chosen in the browser, so the link carries a token the
@@ -92,7 +109,8 @@ export default async function AdminContestPage(
       checks={readiness(e, contest)}
       blocked={blockedSet.has(e.mtLogin)}
     />
-  )
+    )
+  }
 
   return (
     <div className="mx-auto flex max-w-[760px] flex-col gap-4 px-4 py-6">

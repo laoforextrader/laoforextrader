@@ -2,8 +2,9 @@ import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { getServerSession } from "next-auth"
 import { authOptions } from "@/lib/auth"
-import { contestBySlug, leaderboard, entryCount, allContests, myEntry } from "@/lib/contest/store"
+import { contestBySlug, leaderboard, entryCount, allContests, myEntry, showsResults, declaredWinners } from "@/lib/contest/store"
 import ContestHome from "@/components/contest/ContestHome"
+import ContestResult from "@/components/contest/ContestResult"
 import CTASelector from "@/components/cta/CTASelector"
 
 export const dynamic = "force-dynamic"
@@ -37,6 +38,26 @@ export default async function ContestRoundPage(
     allContests(),
     email ? myEntry(email, contest._id) : Promise.resolve(null),
   ])
+
+  //  A published round shows its result instead of its race. The switch is
+  //  the owner's; nothing here publishes on a date (see showsResults).
+  if (showsResults(contest)) {
+    return (
+      <ContestResult
+        contest={contest}
+        rows={rows}
+        entries={entries}
+        archive={archive.map(a => ({ slug: a.slug, title: a.title, status: a.status }))}
+        winners={declaredWinners(contest)}
+      >
+      <section className="border-t border-bk-line pt-6">
+        <h2 className="mb-1 text-[16px] font-bold tracking-[-0.01em]">{"สิ่งที่ใช้ในรอบนี้"}</h2>
+        <CTASelector type="broker-exness" />
+        <CTASelector type="ea-sgride" />
+      </section>
+      </ContestResult>
+    )
+  }
 
   return (
     <ContestHome

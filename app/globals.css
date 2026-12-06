@@ -373,6 +373,46 @@ html { background-color: var(--bg); }
 }
 .ct-phase { animation: ctPhase 2s ease-in-out infinite; }
 
+/* ── the winners' podium ──────────────────────────────────────────────────
+   The light on a podium is the whole picture: take it away and three grey
+   boxes are left. Two layers do it — a soft wash down from the top edge and
+   a narrow cone onto the first-place block — and they are the only thing
+   that changes between themes. On the white page they read as studio
+   lighting; on the dark one the same cone reads as a stage lamp, so the
+   blocks themselves never have to be recoloured twice. */
+.ct-podium .ct-wash {
+  background: radial-gradient(
+    62% 100% at 50% -10%,
+    rgba(255, 255, 255, 0.95) 0%,
+    rgba(255, 255, 255, 0.55) 38%,
+    transparent 74%
+  );
+}
+.ct-podium .ct-cone {
+  background: linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0.92),
+    rgba(255, 246, 219, 0.5) 42%,
+    transparent 80%
+  );
+}
+.dark .ct-podium .ct-wash {
+  background: radial-gradient(
+    62% 100% at 50% -10%,
+    rgba(255, 255, 255, 0.15) 0%,
+    rgba(255, 255, 255, 0.05) 40%,
+    transparent 74%
+  );
+}
+.dark .ct-podium .ct-cone {
+  background: linear-gradient(
+    to bottom,
+    rgba(201, 162, 60, 0.2),
+    rgba(201, 162, 60, 0.06) 44%,
+    transparent 80%
+  );
+}
+
 /* one rise, staggered, so the eye lands on the headline first */
 @keyframes ctRise {
   from { opacity: 0; transform: translateY(10px); }
