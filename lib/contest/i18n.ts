@@ -58,6 +58,18 @@ export function shortDay(iso: string | undefined, lang: Lang): string {
 }
 
 /** Pull one language out of a Sanity locale object, falling back sensibly. */
+/**
+ * Fill {start} {end} {announce} {open} {broker} {symbol} {balance} in a round's
+ * own text from that round's own fields.
+ *
+ * Written text that repeats a date is text that goes stale the first time the
+ * date moves — and nothing checks it, because to the site it is just a
+ * sentence. The round carries the dates; the sentence should ask for them.
+ */
+export function fill(text: string, vars: Record<string, string | undefined>): string {
+  return text.replace(/\{(\w+)\}/g, (whole, k) => vars[k] ?? whole)
+}
+
 export function loc(v: { en?: string; th?: string; lo?: string } | undefined, lang: Lang): string {
   if (!v) return ""
   return v[lang] || v.en || v.lo || v.th || ""

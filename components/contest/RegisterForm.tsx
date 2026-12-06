@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react"
 import Link from "next/link"
 import { signIn } from "next-auth/react"
-import { DICT, LANGS, LANG_LABEL, loc, pickLang, type Lang } from "@/lib/contest/i18n"
+import { DICT, LANGS, LANG_LABEL, loc, fill, pickLang, shortDay, shortDayTime, type Lang } from "@/lib/contest/i18n"
 import { Dot, Ban, Shield, Arrow, External } from "@/components/contest/icons"
 import type { ContestRule } from "@/lib/contest/store"
 import { waNumber, waLooksValid } from "@/lib/contest/phone"
@@ -21,7 +21,7 @@ type Existing = { entryNo?: number; displayName?: string; mtLogin?: string; entr
 
 export default function RegisterForm({
   existing, contestTitle, earlyBirdCount, entries, open, full, rules, seats, requirements,
-  prizeTerms = [], prizes = [], broker,
+  prizeTerms = [], prizes = [], broker, dates,
 }: {
   existing: Existing
   contestTitle: string
@@ -42,6 +42,8 @@ export default function RegisterForm({
   /** What each place pays, so the reason to register is on the page. */
   prizes?: Array<{ place?: number; amount?: number }>
   broker?: string
+  /** The round's own dates, so its written rules can ask for them. */
+  dates?: { registerOpenAt?: string; startAt?: string; endAt?: string; announceAt?: string }
   seats: number
   requirements: {
     broker?: string; accountType?: string; symbol?: string
@@ -56,6 +58,20 @@ export default function RegisterForm({
     try { setLang(pickLang(localStorage.getItem("semi.lang"))) } catch {}
   }, [])
   const t = DICT[lang]
+
+  //  Round text can ask for the round's own dates instead of repeating them:
+  //  {start} {end} {announce} {open} {broker} {symbol}. A rule that spells out
+  //  "Friday 4 December" has to be retyped every round, and goes quietly
+  //  wrong the moment the owner moves a date in the Studio.
+  const vars = {
+    open: shortDayTime(dates?.registerOpenAt, lang),
+    start: shortDayTime(dates?.startAt, lang),
+    end: shortDay(dates?.endAt, lang),
+    announce: shortDayTime(dates?.announceAt, lang),
+    broker: broker ?? "",
+    symbol: requirements.symbol ?? "",
+  }
+  const say = (v: Parameters<typeof loc>[0]) => fill(loc(v, lang), vars)
 
   const [form, setForm] = useState({
     displayName: "", contact: "", country: "", mtLogin: "", mtServer: "", investor: "", avatar: "",
@@ -285,7 +301,7 @@ export default function RegisterForm({
               <h2 className="mb-2.5 text-[13px] font-extrabold uppercase tracking-wide">{t.rules}</h2>
               <ul className="m-0 grid list-none gap-px overflow-hidden rounded-bk border border-bk-line bg-bk-line p-0">
                 {rules.map((r, i) => {
-                  const text = loc(r.text, lang)
+                  const text = say(r.text)
                   const hard = /ຕັດສິດ|ຫ້າມ|ตัดสิทธิ์|ห้าม|disqualif|No deposits|no other EA/i.test(text)
                   const checked = /ກວດສອບ|ตรวจสอบ|checked/i.test(text)
                   return (
@@ -313,7 +329,7 @@ export default function RegisterForm({
                 {prizeTerms.map((r, i) => (
                   <li key={i} className="grid grid-cols-[18px_1fr] gap-2.5 bg-bk-surface px-3.5 py-3 text-[13px] leading-[1.75] text-bk-muted">
                     <span className="mt-[2px] font-mono text-[12px] font-bold text-gold">{i + 1}</span>
-                    <span>{loc(r.text, lang)}</span>
+                    <span>{say(r.text)}</span>
                   </li>
                 ))}
               </ul>

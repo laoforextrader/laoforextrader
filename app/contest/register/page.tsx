@@ -54,6 +54,8 @@ export default async function ContestRegisterPage(
       prizeTerms={contest.prizeTerms ?? []}
       prizes={contest.prizes ?? []}
       broker={contest.broker}
+      dates={{ registerOpenAt: contest.registerOpenAt, startAt: contest.startAt,
+               endAt: contest.endAt, announceAt: contest.announceAt }}
       seats={contest.maxEntries ?? 0}
       requirements={{
         broker: contest.broker,
