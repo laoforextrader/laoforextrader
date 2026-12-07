@@ -524,9 +524,13 @@ export type RegisterResult =
 export async function registerEntry(input: RegisterInput): Promise<RegisterResult> {
   const { contestId, email, mtLogin } = input
 
-  const contest = await sanityWrite.fetch<Contest | null>(
+  //  Through `dated`, never raw: a round's phase is a function of the clock,
+  //  not a field anybody sets. Reading the document straight from Sanity gave
+  //  back an empty status and turned every registration into "closed" while
+  //  the page beside it said the round was open.
+  const contest = dated(await sanityWrite.fetch<Contest | null>(
     `*[_type == "contest" && _id == $id][0]{${CONTEST_FIELDS}}`, { id: contestId }
-  )
+  ))
   if (!contest || contest.status !== "register") return { ok: false, reason: "closed" }
 
   // Three uniqueness checks, because the first two are cheap to defeat: a new
