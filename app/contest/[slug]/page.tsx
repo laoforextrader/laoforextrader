@@ -6,6 +6,7 @@ import { contestBySlug, leaderboard, entryCount, allContests, myEntry, showsResu
 import ContestHome from "@/components/contest/ContestHome"
 import CTASelector from "@/components/cta/CTASelector"
 import { brokerCta } from "@/lib/contest/brokerCta"
+import CtaHeading from "@/components/contest/CtaHeading"
 
 export const dynamic = "force-dynamic"
 
@@ -49,7 +50,7 @@ export default async function ContestRoundPage(
       winners={showsResults(contest) ? declaredWinners(contest) : undefined}
     >
       <section className="border-t border-bk-line pt-6">
-        <h2 className="mb-1 text-[16px] font-bold tracking-[-0.01em]">{"\u0e2a\u0e34\u0e48\u0e07\u0e17\u0e35\u0e48\u0e43\u0e0a\u0e49\u0e43\u0e19\u0e23\u0e2d\u0e1a\u0e19\u0e35\u0e49"}</h2>
+        <CtaHeading />
         {/* The broker of THIS round. It was pinned to Exness in the page,
             so round 2 on OEXN still sent its readers to open an Exness
             account — the one card whose whole job is the sign-up link. */}
