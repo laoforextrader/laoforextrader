@@ -48,6 +48,10 @@ export interface Contest {
   //  One line under the prize table for anything that is not a cash place —
   //  consolation prizes, souvenirs from the broker.
   prizeNote?: LocaleText
+  //  The small line under the prize pool figure. Left empty the page uses
+  //  its own wording; a round whose broker pays differently sets its own,
+  //  so a finished round keeps the terms it actually ran under.
+  poolNote?: LocaleText
   perks?: ContestRule[]
   earlyBirdCount?: number
   rules?: ContestRule[]
@@ -174,7 +178,7 @@ export function silentHours(
 const CONTEST_FIELDS = `
   _id, title, "slug": slug.current, status, broker, accountType, startBalance,
   currency, symbol, brokerSignupUrl, registerOpenAt, startAt, endAt, announceAt,
-  prizes, prizeNote, perks, earlyBirdCount, rules, prizeTerms, sponsors, recap, maxEntries,
+  prizes, prizeNote, poolNote, perks, earlyBirdCount, rules, prizeTerms, sponsors, recap, maxEntries,
   ddLimitPct, minTradeDays, minTrades, staleHours, resultsPublished, finalNote,
   winners[]{ place, verifiedProfit, note, entry->{ _id, displayName, mtLogin, country, avatar, profit, profitPct } }
 `

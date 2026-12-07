@@ -177,7 +177,7 @@ export default function ContestHome({
         <b className="block font-mono text-[46px] font-bold leading-none tracking-[-0.02em] text-gold md:text-[56px]">
           ${pool}
         </b>
-        <span className="mt-2 block text-[12.5px] text-bk-muted">{t.poolNote}</span>
+        <span className="mt-2 block text-[12.5px] text-bk-muted">{loc(contest.poolNote, lang) || t.poolNote}</span>
       </div>
       <div className="mt-4 grid grid-cols-3 gap-px border-t border-bk-line bg-bk-line">
         {prizes.slice(0, 3).map((p, i) => (

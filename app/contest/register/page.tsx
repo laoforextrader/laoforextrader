@@ -52,6 +52,7 @@ export default async function ContestRegisterPage(
       full={!!contest.maxEntries && entries >= contest.maxEntries}
       rules={contest.rules ?? []}
       prizeTerms={contest.prizeTerms ?? []}
+      poolNote={contest.poolNote}
       prizes={contest.prizes ?? []}
       broker={contest.broker}
       photo={session?.user?.image ?? ""}

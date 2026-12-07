@@ -128,6 +128,10 @@ export const contestSchema = {
     //  ບ່ອນຂຽນລາງວັນທີ່ບໍ່ແມ່ນເງິນ (ເຊັ່ນ ລາງວັນຊົມເຊີຍ ຂອງທີ່ລະນຶກ)
     //  ຕາຕະລາງລາງວັນສະແດງສະເພາະຈຳນວນເງິນ ສ່ວນແຖວນີ້ເປັນຂໍ້ຄວາມ
     localeText("prizeNote", "ແຖວທ້າຍຕາຕະລາງລາງວັນ (ບໍ່ບັງຄັບ)", 2),
+    //  The payout line under the prize pool. Left empty the page uses its
+    //  own wording; fill it only when this round's broker pays differently,
+    //  so a finished round keeps the terms it actually ran under.
+    localeText("poolNote", "ແຖວໃຕ້ຕົວເລກເງິນລາງວັນລວມ (ບໍ່ບັງຄັບ)", 2),
     { name: "earlyBirdCount", title: "ຈຳນວນຄົນທຳອິດທີ່ໄດ້ສິດທິພິເສດ", type: "number", initialValue: 5,
       description: "ເວັບນັບລຳດັບການລົງທະບຽນເອງ ແລະ ຕິດປ້າຍໃຫ້ຜູ້ທີ່ຢູ່ໃນຈຳນວນນີ້" },
 

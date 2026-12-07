@@ -5,7 +5,7 @@ import Link from "next/link"
 import { signIn } from "next-auth/react"
 import { DICT, LANGS, LANG_LABEL, loc, fill, pickLang, shortDay, shortDayTime, type Lang } from "@/lib/contest/i18n"
 import { Dot, Ban, Shield, Arrow, External } from "@/components/contest/icons"
-import type { ContestRule } from "@/lib/contest/store"
+import type { ContestRule, LocaleText } from "@/lib/contest/store"
 import { waNumber, waLooksValid } from "@/lib/contest/phone"
 import CountryPicker from "@/components/contest/CountryPicker"
 import AvatarPicker from "@/components/contest/AvatarPicker"
@@ -21,7 +21,7 @@ type Existing = { entryNo?: number; displayName?: string; mtLogin?: string; entr
 
 export default function RegisterForm({
   existing, contestTitle, earlyBirdCount, entries, open, full, rules, seats, requirements,
-  prizeTerms = [], prizes = [], broker, dates, photo = "",
+  prizeTerms = [], prizes = [], broker, dates, photo = "", poolNote,
 }: {
   existing: Existing
   contestTitle: string
@@ -39,6 +39,8 @@ export default function RegisterForm({
    * belong to whoever is putting up the money.
    */
   prizeTerms?: ContestRule[]
+  /** This round's own payout line, when its broker pays differently. */
+  poolNote?: LocaleText
   /** What each place pays, so the reason to register is on the page. */
   prizes?: Array<{ place?: number; amount?: number }>
   broker?: string
@@ -223,7 +225,7 @@ export default function RegisterForm({
                   ${prizes.reduce((s, p) => s + (p.amount ?? 0), 0).toLocaleString("en-US")}
                 </span>
                 <span className="text-[11px] font-normal normal-case tracking-normal text-bk-muted">
-                  {t.poolNote}
+                  {loc(poolNote, lang) || t.poolNote}
                 </span>
               </h2>
               <ul className="m-0 grid list-none gap-px overflow-hidden rounded-bk border border-bk-line bg-bk-line p-0">
