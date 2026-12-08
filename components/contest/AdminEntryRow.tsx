@@ -193,13 +193,30 @@ export default function AdminEntryRow({
   const warnings = checks.filter(c => !c.blocking && !c.ok)
   const done = status === "cancelled" || status === "disqualified"
   const seatHeld = !!seatUntil
+  //  Closed by default. Twenty rows open at once is four screens of buttons
+  //  to scroll past before the list can even be read; what the owner does
+  //  first is look down the list, and that needs one line each.
+  const [open, setOpen] = useState(false)
+  //  The one thing the closed line has to answer: what is this row waiting
+  //  for. Same three steps as the strip inside, in the same order.
+  const next =
+    done ? "" :
+    isApproved ? "" :
+    !codeSent ? "send the code" :
+    !e.lastSeen ? "waiting for their EA" :
+    blockers.length ? `${blockers.length} not ready` : "ready to approve"
 
   return (
     <div className={`rounded-bk border bg-bk-surface p-3 ${
       done ? "border-dashed border-bk-line opacity-70" : "border-bk-line"
     }`}>
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <div className="flex items-baseline gap-2">
+      <button
+        type="button"
+        onClick={() => setOpen(!open)}
+        aria-expanded={open}
+        className="flex w-full flex-wrap items-baseline justify-between gap-2 text-left">
+        <div className="flex flex-wrap items-baseline gap-2">
+          <span className="w-3 text-[11px] text-bk-muted">{open ? "–" : "+"}</span>
           <span className="font-mono text-[11px] text-bk-muted">#{e.entryNo ?? "—"}</span>
           {earlyBird && (
             <span className="rounded-bk border border-gold-line bg-gold-soft px-1.5 py-0.5 text-[10px] font-bold text-gold-ink">
@@ -209,6 +226,16 @@ export default function AdminEntryRow({
           <span className="text-[14px] font-bold">{e.displayName}</span>
           <span className="font-mono text-[12px] text-bk-muted">{e.mtLogin}</span>
           {e.country && <span className="text-[11.5px] text-bk-muted">· {e.country}</span>}
+          {/* Three dots for the three steps, so a closed row still says how
+              far along it is without being opened. */}
+          <span className="font-mono text-[11px] tracking-[0.15em]">
+            <span className={codeSent ? "text-ok" : "text-bk-line"}>●</span>
+            <span className={e.lastSeen ? "text-ok" : "text-bk-line"}>●</span>
+            <span className={isApproved ? "text-ok" : "text-bk-line"}>●</span>
+          </span>
+          {!open && next && (
+            <span className="text-[11.5px] text-bk-muted">· {next}</span>
+          )}
         </div>
         {/*  The heartbeat rewrites `status` to "active" on every beat, so an
              entry approved a week ago still reads ACTIVE and looks as though
@@ -218,7 +245,9 @@ export default function AdminEntryRow({
         <span className={`text-[11.5px] font-bold uppercase ${isBlocked ? "text-bad" : tone}`}>
           {isBlocked ? "blocked" : (isApproved && status === "active" ? "approved" : status)}
         </span>
-      </div>
+      </button>
+
+      {open && (<>
 
       {/* What has already been done to this entry, in the order it happens.
           Read it left to right: send the code, wait for the EA, approve. */}
@@ -478,6 +507,7 @@ export default function AdminEntryRow({
           </a>
         </div>
       )}
+      </>)}
     </div>
   )
 }
