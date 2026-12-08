@@ -37,6 +37,11 @@ export interface AdminEntry {
   flags?: Array<{ kind?: string; note?: string; at?: string }>
   cancelReason?: string
   cancelledAt?: string
+  //  The first message of the whole process. It is only a WhatsApp link,
+  //  so nothing else on the entry changes when it goes out — without this
+  //  stamp two rows at different stages look identical on the screen.
+  codeSentAt?: string
+  codeSentCount?: number
   remindedAt?: string
   remindCount?: number
   /** Unsealed for the admin screen only. */
@@ -65,7 +70,7 @@ export async function adminEntries(contestId: string): Promise<AdminEntry[]> {
        "createdAt": _createdAt, approvedAt, lastSeen, profit, equity, startBalance,
        symbol, isDemo, leverage, trades, openPositions,
        contactHash, ipHash, holderHash,
-       cancelReason, cancelledAt, remindedAt, remindCount,
+       cancelReason, cancelledAt, codeSentAt, codeSentCount, remindedAt, remindCount,
        flags, ownerEmailEnc, contactEnc, entryCodeEnc, investorEnc
      }`,
     { id: contestId }
@@ -356,6 +361,16 @@ export async function cancelEntry(entryId: string, by: string, reason: string): 
       cancelledAt: new Date().toISOString(),
       approvedBy: by,
     })
+    .commit({ visibility: "sync" })
+}
+
+/** Record that the entry code and install link went out to this entry. */
+export async function markCodeSent(entryId: string): Promise<void> {
+  await sanityWrite
+    .patch(entryId)
+    .setIfMissing({ codeSentCount: 0 })
+    .inc({ codeSentCount: 1 })
+    .set({ codeSentAt: new Date().toISOString() })
     .commit({ visibility: "sync" })
 }
 

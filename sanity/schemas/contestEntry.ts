@@ -134,6 +134,8 @@ export const contestEntrySchema = {
     { name: "cancelledAt",  title: "Cancelled at", type: "datetime", readOnly: true },
     // Written when the owner sends the "connect your EA" reminder, so the
     // next pass down the list shows who has already been chased.
+    { name: "codeSentAt",   title: "Code sent at", type: "datetime", readOnly: true },
+    { name: "codeSentCount", title: "Code sent", type: "number", readOnly: true },
     { name: "remindedAt",   title: "Last reminded", type: "datetime", readOnly: true },
     { name: "remindCount",  title: "Reminders sent", type: "number", readOnly: true },
 

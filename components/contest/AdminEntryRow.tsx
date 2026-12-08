@@ -22,7 +22,34 @@ import {
 //                 the only one of the three aimed at the person rather than
 //                 the entry.
 
-type Action = "approve" | "reject" | "cancel" | "block" | "remind"
+type Action = "approve" | "reject" | "cancel" | "block" | "remind" | "code-sent"
+
+//  Same clock as the checklist above: Vientiane, written the same way on
+//  the server and in the browser so the two renders agree.
+const TZ = "Asia/Bangkok"
+const stamp = (iso: string) =>
+  new Date(iso).toLocaleString("en-GB", {
+    timeZone: TZ, day: "2-digit", month: "short",
+    hour: "2-digit", minute: "2-digit", hour12: false,
+  })
+
+/**
+ * One step of the trail.
+ *
+ * Every entry goes through the same three in the same order, but only the
+ * last of them used to leave a mark on this screen. A row still waiting for
+ * its first message therefore looked exactly like one that had been chased
+ * twice, and the only way to tell them apart was to go and read WhatsApp.
+ */
+function Step({ n, label, at, waiting }: { n: number; label: string; at?: string; waiting: string }) {
+  return (
+    <span className={`flex items-baseline gap-1 ${at ? "text-ok" : "text-bk-muted"}`}>
+      <span className="font-bold">{at ? "✓" : n + "."}</span>
+      <span className="font-semibold">{label}</span>
+      <span className="text-[11px] opacity-80">{at ? stamp(at) : waiting}</span>
+    </span>
+  )
+}
 
 /**
  * The reason picker that Cancel and Block share.
@@ -113,6 +140,9 @@ export default function AdminEntryRow({
   const [typed, setTyped] = useState("")
   /** Stored, sent and shown — one string in all three places. */
   const [sentReason, setSentReason] = useState(e.cancelReason ?? "")
+  //  Held here as well as on the entry, so the step marker turns green in
+  //  the same click that opens WhatsApp rather than on the next reload.
+  const [codeSent, setCodeSent] = useState(e.codeSentAt ?? "")
 
   const list = panel === "block" ? BLOCK_REASONS : CANCEL_REASONS
   const bullets = reasonLines(list, picks, typed)
@@ -187,6 +217,14 @@ export default function AdminEntryRow({
         </span>
       </div>
 
+      {/* What has already been done to this entry, in the order it happens.
+          Read it left to right: send the code, wait for the EA, approve. */}
+      <div className="mt-2 flex flex-wrap items-baseline gap-x-4 gap-y-1 rounded-bk bg-bk-sunken px-2.5 py-1.5 text-[12px]">
+        <Step n={1} label="code sent" at={codeSent} waiting="not sent yet" />
+        <Step n={2} label="EA connected" at={e.lastSeen} waiting="waiting" />
+        <Step n={3} label="approved" at={e.approvedAt} waiting="not yet" />
+      </div>
+
       <div className="mt-2 grid gap-x-4 gap-y-1 text-[12px] sm:grid-cols-2">
         <span className="text-bk-muted">WhatsApp: <span className="font-mono text-bk-ink">+{e.whatsapp}</span></span>
         <span className="text-bk-muted">Server: <span className="font-mono text-bk-ink">{e.mtServer || "—"}</span></span>
@@ -256,10 +294,19 @@ export default function AdminEntryRow({
             🏆 WhatsApp: ຍິນດີ ອັນດັບ {winnerPlace} + ຂໍເລກບັນຊີ →
           </a>
         )}
+        {/* Opening WhatsApp has to stay inside the owner's own click — a
+            popup opened after an await is blocked — so the record is a
+            fire-and-forget POST beside it, exactly like the chase below. */}
         <a href={waWelcome} target="_blank" rel="noopener noreferrer"
-          className="rounded-bk border border-bk-line bg-bk-sunken px-3 py-1.5 text-[12px] font-semibold text-bk-ink">
+          onClick={() => { setCodeSent(new Date().toISOString()); void send("code-sent") }}
+          className={`rounded-bk border px-3 py-1.5 text-[12px] font-semibold ${
+            codeSent ? "border-bk-line bg-bk-sunken text-bk-muted" : "border-accent bg-accent-soft text-accent-ink"
+          }`}>
           WhatsApp: {earlyBird ? "code + VPS" : "send code"} →
         </a>
+        {codeSent && e.codeSentCount && e.codeSentCount > 1 && (
+          <span className="text-[11px] text-bk-muted">sent {e.codeSentCount}×</span>
+        )}
 
         {/* The dashboard. Only offered once the EA has sent its key up, because
             the login needs all three — the Google address, the MT5 number and

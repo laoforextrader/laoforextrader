@@ -3,7 +3,7 @@ import { getServerSession } from "next-auth"
 import { authOptions } from "@/lib/auth"
 import { isAdminEmail } from "@/lib/admin/auth"
 import {
-  approveEntry, rejectEntry, cancelEntry, blockEntry, markReminded, unblock,
+  approveEntry, rejectEntry, cancelEntry, blockEntry, markReminded, markCodeSent, unblock,
 } from "@/lib/contest/admin"
 
 export const runtime = "nodejs"
@@ -69,6 +69,13 @@ export async function POST(req: Request) {
     case "remind":
       await markReminded(id)
       return NextResponse.json({ ok: true, reminded: true })
+
+    //  Not a decision, just a record: the code went out. Nothing else on
+    //  the entry moves when it does, so without this the screen cannot
+    //  tell a row that has been started from one nobody has touched.
+    case "code-sent":
+      await markCodeSent(id)
+      return NextResponse.json({ ok: true, codeSent: true })
 
     default:
       await approveEntry(id, email!)
