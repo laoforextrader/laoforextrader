@@ -105,7 +105,7 @@ function ReasonPicker({
 }
 
 export default function AdminEntryRow({
-  e, waWelcome, waApproved, waCancelled, waRemind, waDash, waWinner, winnerPlace,
+  e, waWelcome, waApproved, waCancelled, waRemind, waDash, waWinner, winnerPlace, seatUntil,
   earlyBird, checks, blocked,
 }: {
   e: AdminEntry
@@ -115,6 +115,8 @@ export default function AdminEntryRow({
   waApproved: string
   /** Carries `__REASON__` where the chosen reason goes. */
   waCancelled: string
+  /** When this cancelled entry's seat goes back into the room. */
+  seatUntil?: string
   /** Days to the start, plus what to fix when the EA has never reported. */
   waRemind: string
   /** The dashboard link, the MT5 login and the key. Needs e.dashKey. */
@@ -190,6 +192,7 @@ export default function AdminEntryRow({
   const blockers = checks.filter(c => c.blocking && !c.ok)
   const warnings = checks.filter(c => !c.blocking && !c.ok)
   const done = status === "cancelled" || status === "disqualified"
+  const seatHeld = !!seatUntil
 
   return (
     <div className={`rounded-bk border bg-bk-surface p-3 ${
@@ -261,6 +264,17 @@ export default function AdminEntryRow({
       {status === "cancelled" && sentReason && (
         <p className="mt-2 rounded-bk bg-bk-sunken px-2.5 py-1.5 text-[11.5px] text-bk-muted">
           ↩ ยกเลิก: {sentReason} · สมัครใหม่ด้วยอีเมลและเบอร์เดิมได้
+        </p>
+      )}
+
+      {/* The seat. Cancelling invites them back, so the seat waits a day
+          before anybody else can have it — and the only place that can say
+          whether it is still waiting is this line. */}
+      {status === "cancelled" && (
+        <p className={`mt-1 text-[11.5px] font-semibold ${seatHeld ? "text-warn" : "text-bk-muted"}`}>
+          {seatHeld
+            ? `ที่นั่งถูกกันไว้ให้เขาถึง ${stamp(seatUntil!)}`
+            : "ที่นั่งคืนส่วนกลางแล้ว · คนใหม่สมัครเข้ามาได้"}
         </p>
       )}
 

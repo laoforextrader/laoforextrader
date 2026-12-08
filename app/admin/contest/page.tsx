@@ -4,7 +4,7 @@ import Link from "next/link"
 import type { Metadata } from "next"
 import { authOptions } from "@/lib/auth"
 import { isAdminEmail } from "@/lib/admin/auth"
-import { currentContest, allContests, contestBySlug } from "@/lib/contest/store"
+import { currentContest, allContests, contestBySlug, CANCEL_GRACE_MS } from "@/lib/contest/store"
 import {
   adminEntries, waLinkWelcome, waLinkApproved, waLinkCancelled, waLinkRemind,
   waLinkDashboard, waLinkWinner,
@@ -57,6 +57,20 @@ export default async function AdminContestPage(
 
   const waiting = entries.filter(e => e.status === "pending" || e.status === "flagged")
   const closed = entries.filter(e => e.status === "cancelled" || e.status === "disqualified")
+  //  A cancelled entry keeps its seat for a day so the person can send the
+  //  form again and still have somewhere to sit. Worked out here, on the
+  //  server, from the same rule the seat count uses — the row only draws it.
+  const living = new Set(entries.filter(e => !closed.includes(e)).map(e => e.email))
+  //  Decided here and not in the row: the row is rendered twice, once on
+  //  the server and once in the browser, and a clock read in both places
+  //  can disagree across the deadline. A disagreement costs the page its
+  //  hydration, and with it the dark theme.
+  const seatUntilOf = (e: typeof entries[number]) => {
+    if (e.status !== "cancelled" || !e.cancelledAt || living.has(e.email)) return undefined
+    const until = Date.parse(e.cancelledAt) + CANCEL_GRACE_MS
+    return Date.now() < until ? new Date(until).toISOString() : undefined
+  }
+  const heldSeats = closed.filter(e => !!seatUntilOf(e)).length
   const rest = entries.filter(e => !waiting.includes(e) && !closed.includes(e))
 
   // Everyone still in the round whose EA has never reported. They are the
@@ -103,6 +117,7 @@ export default async function AdminContestPage(
       // The reason is chosen in the browser, so the link carries a token the
       // row swaps for it rather than the text itself.
       waCancelled={waLinkCancelled(e, contest, base, ["__REASON__"])}
+      seatUntil={seatUntilOf(e)}
       waRemind={waLinkRemind(e, contest, base)}
       waDash={waLinkDashboard(e, base, isEarlyBird(e, contest))}
       earlyBird={isEarlyBird(e, contest)}
@@ -118,7 +133,7 @@ export default async function AdminContestPage(
         <div>
           <h1 className="text-[20px] font-extrabold tracking-tight">{contest.title}</h1>
           <p className="text-[12.5px] text-bk-muted">
-            {contest.status} · {entries.length - closed.length} in the round · {closed.length} cancelled or out ·
+            {contest.status} · {entries.length - closed.length + heldSeats} seats taken{heldSeats ? ` (${heldSeats} held for a cancelled entry)` : ""} · {closed.length} cancelled or out ·
             start balance {contest.startBalance?.toLocaleString()} {contest.currency}
             {daysLeft !== null && contest.status === "register" && ` · starts in ${daysLeft}d`}
           </p>

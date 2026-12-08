@@ -1,6 +1,7 @@
 import { sanityWrite } from "@/lib/sanityWrite"
 import { decryptPII } from "@/lib/pii"
-import { codeOf, investorOf, type Contest } from "@/lib/contest/store"
+import { codeOf, investorOf, CANCEL_GRACE_MS, type Contest } from "@/lib/contest/store"
+import { shortDayTime } from "@/lib/contest/i18n"
 import { waRepair } from "@/lib/contest/phone"
 import { keysOfAccounts } from "@/lib/semi/store"
 
@@ -490,6 +491,14 @@ export function waLinkWinner(
 }
 
 export function waLinkCancelled(e: AdminEntry, contest: Contest, base: string, reasons: string[]): string {
+  //  The seat is only theirs for a day (CANCEL_GRACE_MS), so the message has
+  //  to carry the hour it stops being theirs. Read from the stamp when the
+  //  entry already has one; when this link is built before the cancel lands,
+  //  the clock is seconds out and the day is right.
+  const deadline = shortDayTime(
+    new Date((e.cancelledAt ? Date.parse(e.cancelledAt) : Date.now()) + CANCEL_GRACE_MS).toISOString(),
+    "lo",
+  )
   return wa(e.whatsapp, [
     `ສະບາຍດີ ${e.displayName} \u{1f44b}`,
     ``,
@@ -500,6 +509,9 @@ export function waLinkCancelled(e: AdminEntry, contest: Contest, base: string, r
     ``,
     `\u{1f504} ທ່ານ *ສະໝັກໃໝ່ໄດ້ເລີຍ* ດ້ວຍອີເມວ ແລະ ເບີເກົ່າ ບໍ່ຕ້ອງລໍໃໝ່`,
     `   ${base}/contest/register`,
+    ``,
+    `⏰ ບ່ອນນັ່ງຂອງທ່ານຖືກສະຫງວນໄວ້ໃຫ້ 1 ວັນ ຮອດ ${deadline}`,
+    `ຫຼັງຈາກນັ້ນ ບ່ອນນັ່ງຈະຖືກປ່ອຍໃຫ້ຜູ້ອື່ນ ແລະ ຮອບນີ້ອາດຈະເຕັມ`,
     ``,
     `ຂໍໃຫ້ກວດຂໍ້ມູນເຫຼົ່ານີ້ໃຫ້ຖືກກ່ອນສົ່ງ:`,
     `• ເລກບັນຊີ MT5 (ເບິ່ງໃນແອັບ MT5 ບ່ອນ Accounts)`,

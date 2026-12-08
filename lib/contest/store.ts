@@ -384,19 +384,63 @@ export async function entryCount(contestId: string): Promise<number> {
   return liveEntryCount(contestId)
 }
 
-/** Entries that still hold a seat — everyone except the cancelled ones. */
+/**
+ * How long a cancelled entry keeps its seat (owner's rule, 2026-12-08).
+ *
+ * Cancelling says "your details are wrong, send them again" — so the seat
+ * has to still be there when they do. It cannot be there forever either, or
+ * one careless form holds a place nobody is using for the rest of the round.
+ * One day: long enough to read the message, short enough that the seat is
+ * back in the room the next morning. One number, changed here.
+ */
+export const CANCEL_GRACE_MS = 24 * 60 * 60 * 1000
+
+type SeatRow = { status?: string; cancelledAt?: string; ownerEmailHash?: string }
+
+/**
+ * When a cancelled entry's seat goes back into the room, or null if it is
+ * not being held at all — because the entry was never cancelled, because
+ * the stamp is missing, or because that person has already registered again
+ * and is holding a seat with the new entry instead.
+ */
+export function seatHeldUntil(r: SeatRow, livingOwners?: Set<string>): number | null {
+  if (r.status !== "cancelled" || !r.cancelledAt) return null
+  if (livingOwners && r.ownerEmailHash && livingOwners.has(r.ownerEmailHash)) return null
+  const at = Date.parse(r.cancelledAt)
+  return Number.isFinite(at) ? at + CANCEL_GRACE_MS : null
+}
+
+/** Entries that still hold a seat. */
 export async function liveEntryCount(contestId: string): Promise<number> {
-  //  A seat is held by an entry that is still in the running. Cancelled and
-  //  disqualified entries are not, so both give the seat back and somebody
-  //  else can take it (owner's rule, 2026-11-21 — before that a disqualified
-  //  entry kept its seat and the round stayed full one person short).
+  //  A seat is held by an entry that is still in the running, and for one
+  //  day more by an entry that was cancelled — cancelling is an invitation
+  //  to send the form again, and a seat already taken by somebody else is
+  //  not much of an invitation (owner's rule, 2026-12-08).
+  //
+  //  A disqualified entry gives its seat back at once (owner's rule,
+  //  2026-11-21 — before that the round stayed full one person short).
   //  Giving the seat back is not the same as letting that person back in:
   //  the duplicate check below still counts a disqualified entry, so the
   //  seat opens for someone new while the disqualified one stays out.
-  return memo(`contest:live:${contestId}`, 30_000, () => sanityWrite.fetch<number>(
-    `count(*[_type == "contestEntry" && contest._ref == $id && !(status in ["cancelled", "disqualified"])])`,
-    { id: contestId }
-  ))
+  return memo(`contest:live:${contestId}`, 30_000, async () => {
+    const rows = await sanityWrite.fetch<SeatRow[]>(
+      `*[_type == "contestEntry" && contest._ref == $id]{ status, cancelledAt, ownerEmailHash }`,
+      { id: contestId }
+    ) ?? []
+    //  Somebody who has already come back holds their seat with the new
+    //  entry. Counting the cancelled one as well would spend two seats on
+    //  one person and close the round early.
+    const living = new Set(
+      rows.filter(r => r.status !== "cancelled" && r.status !== "disqualified")
+          .map(r => r.ownerEmailHash ?? "")
+    )
+    const now = Date.now()
+    return rows.filter(r => {
+      if (r.status !== "cancelled" && r.status !== "disqualified") return true
+      const until = seatHeldUntil(r, living)
+      return until !== null && now < until
+    }).length
+  })
 }
 
 /**
