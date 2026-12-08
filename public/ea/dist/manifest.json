@@ -96,17 +96,17 @@
       "id": "contest",
       "name": "TheRocket MegiSemi Contest",
       "blurb": "Contest build - reports to the leaderboard, entry code required",
-      "version": "1.21",
+      "version": "1.22",
       "file": "TheRocketMegiSemiContest.ex5",
-      "url": "/ea/dist/contest/1.21/TheRocketMegiSemiContest.ex5",
-      "sha256": "6ae28df29cdd174e0d4509e415f70bfeae9e039006c853e90fbd511e15fbe646",
-      "size": 326722,
+      "url": "/ea/dist/contest/1.22/TheRocketMegiSemiContest.ex5",
+      "sha256": "7d3a56fb8cd95e6da61e00e360219999c14df572f6584275c3f896c2fdc23b16",
+      "size": 326874,
       "presetDir": "TheRocketMegiSemiContest",
       "presets": [],
       "docs": [
         {
           "file": "INSTALL.txt",
-          "url": "/ea/dist/contest/1.21/INSTALL.txt",
+          "url": "/ea/dist/contest/1.22/INSTALL.txt",
           "sha256": "fd0a8b017a86b4018efa9086dd0087ef4abf7af4cc3afd819d0c5db3a8d4a797",
           "size": 1985
         }
