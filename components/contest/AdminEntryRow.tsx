@@ -105,7 +105,7 @@ function ReasonPicker({
 }
 
 export default function AdminEntryRow({
-  e, waWelcome, waApproved, waCancelled, waRemind, waDash, waWinner, winnerPlace, seatUntil,
+  e, waWelcome, waApproved, waCancelled, waBlocked, waRemind, waDash, waWinner, winnerPlace, seatUntil,
   earlyBird, checks, blocked,
 }: {
   e: AdminEntry
@@ -115,6 +115,8 @@ export default function AdminEntryRow({
   waApproved: string
   /** Carries `__REASON__` where the chosen reason goes. */
   waCancelled: string
+  /** The same, for the message that tells a blocked person why. */
+  waBlocked: string
   /** When this cancelled entry's seat goes back into the room. */
   seatUntil?: string
   /** Days to the start, plus what to fix when the EA has never reported. */
@@ -142,6 +144,11 @@ export default function AdminEntryRow({
   const [typed, setTyped] = useState("")
   /** Stored, sent and shown — one string in all three places. */
   const [sentReason, setSentReason] = useState(e.cancelReason ?? "")
+  //  The reason a block was given. Held on the entry as `blocked: <reason>`
+  //  so the message can still be sent after the page has been reloaded, or
+  //  on a day after the one the block was made.
+  const [blockReason, setBlockReason] = useState(
+    e.adminNote?.startsWith("blocked: ") ? e.adminNote.slice(9) : "")
   //  Held here as well as on the entry, so the step marker turns green in
   //  the same click that opens WhatsApp rather than on the next reload.
   const [codeSent, setCodeSent] = useState(e.codeSentAt ?? "")
@@ -476,7 +483,7 @@ export default function AdminEntryRow({
                     `Block ${e.displayName} (#${e.mtLogin}) for good?\n\n${reason}\n\n` +
                     "They cannot register for this round or any later one."
                   )) return
-                  if (await send("block", reason)) setPanel(null)
+                  if (await send("block", reason)) { setBlockReason(reason); setPanel(null) }
                 }}
                 className="rounded-bk bg-bad px-3 py-1.5 text-[12px] font-bold text-white disabled:opacity-40">
                 Block this person for good
@@ -504,6 +511,24 @@ export default function AdminEntryRow({
             target="_blank" rel="noopener noreferrer"
             className="inline-block rounded-bk bg-warn px-3 py-1.5 text-[12px] font-bold text-white">
             WhatsApp: tell them what to fix →
+          </a>
+        </div>
+      )}
+
+      {/* The same idea for a block, and the only message that has to work
+          after a reload: a block is usually sent, then thought about, then
+          explained. The reason comes off the record, so what they read is
+          what was written down. */}
+      {isBlocked && blockReason && (
+        <div className="mt-2">
+          <a
+            href={waBlocked.replace(
+              "__REASON__",
+              reasonBullets(blockReason).map(encodeURIComponent).join("%0A%E2%80%A2%20"),
+            )}
+            target="_blank" rel="noopener noreferrer"
+            className="inline-block rounded-bk bg-bad px-3 py-1.5 text-[12px] font-bold text-white">
+            WhatsApp: tell them they are blocked →
           </a>
         </div>
       )}

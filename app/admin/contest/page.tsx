@@ -6,7 +6,7 @@ import { authOptions } from "@/lib/auth"
 import { isAdminEmail } from "@/lib/admin/auth"
 import { currentContest, allContests, contestBySlug, CANCEL_GRACE_MS } from "@/lib/contest/store"
 import {
-  adminEntries, waLinkWelcome, waLinkApproved, waLinkCancelled, waLinkRemind,
+  adminEntries, waLinkWelcome, waLinkApproved, waLinkCancelled, waLinkRemind, waLinkBlocked,
   waLinkDashboard, waLinkWinner,
   isEarlyBird, readiness, blockList, blockedLogins,
 } from "@/lib/contest/admin"
@@ -117,6 +117,7 @@ export default async function AdminContestPage(
       // The reason is chosen in the browser, so the link carries a token the
       // row swaps for it rather than the text itself.
       waCancelled={waLinkCancelled(e, contest, base, ["__REASON__"])}
+      waBlocked={waLinkBlocked(e, contest, ["__REASON__"])}
       seatUntil={seatUntilOf(e)}
       waRemind={waLinkRemind(e, contest, base)}
       waDash={waLinkDashboard(e, base, isEarlyBird(e, contest))}

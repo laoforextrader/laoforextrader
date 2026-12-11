@@ -38,6 +38,8 @@ export interface AdminEntry {
   flags?: Array<{ kind?: string; note?: string; at?: string }>
   cancelReason?: string
   cancelledAt?: string
+  /** Set by a reject or a block. A block writes `blocked: <reason>`. */
+  adminNote?: string
   //  The first message of the whole process. It is only a WhatsApp link,
   //  so nothing else on the entry changes when it goes out — without this
   //  stamp two rows at different stages look identical on the screen.
@@ -71,7 +73,7 @@ export async function adminEntries(contestId: string): Promise<AdminEntry[]> {
        "createdAt": _createdAt, approvedAt, lastSeen, profit, equity, startBalance,
        symbol, isDemo, leverage, trades, openPositions,
        contactHash, ipHash, holderHash,
-       cancelReason, cancelledAt, codeSentAt, codeSentCount, remindedAt, remindCount,
+       cancelReason, cancelledAt, adminNote, codeSentAt, codeSentCount, remindedAt, remindCount,
        flags, ownerEmailEnc, contactEnc, entryCodeEnc, investorEnc
      }`,
     { id: contestId }
@@ -519,6 +521,33 @@ export function waLinkCancelled(e: AdminEntry, contest: Contest, base: string, r
     `• Investor password ທີ່ໃຊ້ເຂົ້າໄດ້ຈິງ`,
     ``,
     `ຖ້າບໍ່ແນ່ໃຈ ຖ່າຍໜ້າຈໍ MT5 ສົ່ງມາທາງນີ້ໄດ້ເລີຍ`,
+  ])
+}
+
+/**
+ * Message five: the person is off the board for good.
+ *
+ * A block with no message is the one decision a contestant cannot learn
+ * from — they try to register again, the form turns them away, and nobody
+ * ever told them why. So it carries the same reason that went on the record,
+ * and it says plainly that this email and this number are closed, in this
+ * round and in the ones after it. No link: a blocked person has nowhere to
+ * be sent, and an invitation to register again would contradict the block.
+ */
+export function waLinkBlocked(e: AdminEntry, contest: Contest, reasons: string[]): string {
+  return wa(e.whatsapp, [
+    `ສະບາຍດີ ${e.displayName} \u{1f44b}`,
+    ``,
+    `ໃບສະໝັກ "${contest.title}" ຂອງທ່ານຖືກຕັດອອກຈາກການແຂ່ງຂັນ ແລະ ຖືກບລັອກຖາວອນແລ້ວ`,
+    ``,
+    `⛔ ເຫດຜົນ:`,
+    ...reasons.map(r => `• ${r}`),
+    ``,
+    `ການບລັອກນີ້ໝາຍຄວາມວ່າ:`,
+    `• ສະໝັກໃໝ່ດ້ວຍອີເມວນີ້ ຫຼື ເບີໂທນີ້ ບໍ່ໄດ້ອີກ`,
+    `• ມີຜົນກັບທຸກຮອບຕໍ່ໄປ ບໍ່ແມ່ນສະເພາະຮອບນີ້`,
+    ``,
+    `ຖ້າທ່ານຄິດວ່າເປັນຄວາມເຂົ້າໃຈຜິດ ຕອບກັບຂໍ້ຄວາມນີ້ມາໄດ້ເລີຍ ພວກເຮົາຈະກວດສອບຄືນໃຫ້`,
   ])
 }
 
