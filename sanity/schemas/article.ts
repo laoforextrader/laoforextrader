@@ -55,6 +55,7 @@ export const articleSchema = {
                   { title: "🏦 Vantage", value: "broker-vantage" },
                   { title: "🏦 Interstellar", value: "broker-interstellar" },
                   { title: "🏦 IUX", value: "broker-iux" },
+                  { title: "🏦 AIMS", value: "broker-aims" },
                 ],
               },
             },

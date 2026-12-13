@@ -22,6 +22,7 @@ const BROKERS = {
   'broker-interstellar': { slug: 'interstellar', name: 'Interstellar Group', registerUrl: 'https://my.fisg.com/register/trader?link_id=qduy4q1d&referrer_id=W9cRXGUFs' },
   'broker-iux':          { slug: 'iux',          name: 'IUX',                registerUrl: 'http://iux.com/en/register?code=NMP0eN4X' },
   'broker-oexn':         { slug: 'oexn',         name: 'OEXN',               registerUrl: 'https://live.oexn.global/link/vefoah' },
+  'broker-aims':         { slug: 'aims',         name: 'AIMS',               registerUrl: 'https://cp2.aimsfx.com/register?referral2=30101676' },
 } satisfies Record<string, { slug: string; name: string; registerUrl: string }>
 
 const EAS = {

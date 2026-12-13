@@ -42,6 +42,11 @@ export const BROKER_ALIASES: Record<string, string[]> = {
   oexn: ["OEXN"],
   dupoin: ["Dupoin"],
   kvb: ["KVB", "KVB Plus", "KVB Prime", "KVB Global"],
+  //  No bare "AIMS". The matcher is case-insensitive, so the broker's own
+  //  short name is also the commonest verb in a regulatory headline — "ASIC
+  //  aims to tighten CFD rules" would be filed as a story about this broker.
+  //  Only the forms that cannot be anything else are listed.
+  aims: ["Auric International Markets", "AIMS Group", "AIMSFX", "AIMS Indo Berjangka"],
 }
 
 /**
@@ -112,13 +117,16 @@ export function mentionRegex(names: string[]): RegExp | null {
 export function namesOf(broker: { name?: string; slug?: { current?: string } | string }): string[] {
   const slug = typeof broker.slug === "string" ? broker.slug : broker.slug?.current
   const out: string[] = []
-  if (broker.name) out.push(broker.name)
+  const aliases = slug ? BROKER_ALIASES[slug] : undefined
+  // An alias list is authoritative, and that has to cover the doc's own name
+  // as well as its slug: it is there precisely to say which short forms are
+  // safe. "vantage" would otherwise re-add the bare word the list drops, and
+  // a doc named "AIMS" would re-add a name that is also an ordinary English
+  // verb. Every listed broker's name is already covered by its aliases, so
+  // nothing stops being recognised by this.
+  if (broker.name && !aliases) out.push(broker.name)
   if (slug) {
-    const aliases = BROKER_ALIASES[slug]
     if (aliases) {
-      // An alias list is authoritative: it is there precisely to say which
-      // short forms are safe, so the slug is not allowed to smuggle one back
-      // in. "vantage" would otherwise re-add the bare word the list drops.
       out.push(...aliases)
     } else {
       // "xm-global" → "xm global". A last resort, but it keeps a broker

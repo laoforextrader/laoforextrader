@@ -28,6 +28,7 @@ export interface Article {
       | 'broker-vantage'
       | 'broker-interstellar'
       | 'broker-iux'
+      | 'broker-aims'
   }>
   featuredQuiz?: {
     _id: string

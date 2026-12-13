@@ -20,6 +20,8 @@ export const BROKER_COUNTRIES = [
   { title: "ການາດາ (Canada)", value: "ca" },
   { title: "ສິງກະໂປ (Singapore)", value: "sg" },
   { title: "ອິນໂດເນເຊຍ (Indonesia)", value: "id" },
+  { title: "ມາເລເຊຍ (Malaysia / Labuan)", value: "my" },
+  { title: "ກຳປູເຈຍ (Cambodia)", value: "kh" },
   { title: "ໂຄໂມໂຣສ (Comoros)", value: "km" },
   { title: "ຮ່ອງກົງ (Hong Kong)", value: "hk" },
   { title: "ສະຫະລັດອາຣັບເອມິເຣດ (UAE)", value: "ae" },
