@@ -245,11 +245,22 @@ export async function applyHeartbeat(
   // looking at the history with the investor password.
   const startsAt = contest.startAt ? Date.parse(contest.startAt) : NaN
   const beforeStart = Number.isFinite(startsAt) && now.getTime() < startsAt
+  //  Measured from the market, not from our clock.
+  //
+  //  Round 2 was announced for 08:00 Vientiane and gold opens at 05:00. A
+  //  contestant whose EA fired at the open has not stolen a march on anyone
+  //  — the market was simply there before we said go — and being flagged for
+  //  forfeit over it would be our mistake charged to them. So the suspicion
+  //  starts when trading became possible; the start we published keeps its
+  //  own meaning everywhere else, the EA's own lock included.
+  const tradesFrom = contest.tradeFromAt ? Date.parse(contest.tradeFromAt) : NaN
+  const gunAt = Number.isFinite(tradesFrom) ? tradesFrom : startsAt
+  const beforeTrading = Number.isFinite(gunAt) && now.getTime() < gunAt
   const touched = (p.contest?.trades ?? 0) > 0 || (p.positions?.count ?? 0) > 0
-  if (beforeStart && touched && !had("early-trade")) {
+  if (beforeTrading && touched && !had("early-trade")) {
     flags.push(flag("early-trade",
       `traded before the start — ${p.contest?.trades ?? 0} closed, ${p.positions?.count ?? 0} open, ` +
-      `round starts ${new Date(startsAt).toISOString()}`))
+      `trading opens ${new Date(gunAt).toISOString()}`))
   }
 
   let status: string = entry.status === "disqualified" ? "disqualified" : "active"

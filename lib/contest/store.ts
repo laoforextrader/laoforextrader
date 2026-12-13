@@ -37,6 +37,11 @@ export interface Contest {
   brokerSignupUrl?: string
   registerOpenAt?: string
   startAt: string
+  //  When the market itself opened, where that is earlier than the start we
+  //  published. Only the early-trade check reads it; everything else — the
+  //  countdown, the EA's lock, the deposit cut-off, the silence clock —
+  //  belongs to `startAt`, which is the time the contestants were told.
+  tradeFromAt?: string
   endAt: string
   announceAt?: string
   //  ເກນຕັດສິນຂອງຮອບ — see ContestLimits
@@ -177,7 +182,7 @@ export function silentHours(
 
 const CONTEST_FIELDS = `
   _id, title, "slug": slug.current, status, broker, accountType, startBalance,
-  currency, symbol, brokerSignupUrl, registerOpenAt, startAt, endAt, announceAt,
+  currency, symbol, brokerSignupUrl, registerOpenAt, startAt, tradeFromAt, endAt, announceAt,
   prizes, prizeNote, poolNote, perks, earlyBirdCount, rules, prizeTerms, sponsors, recap, maxEntries,
   ddLimitPct, minTradeDays, minTrades, staleHours, resultsPublished, finalNote,
   winners[]{ place, verifiedProfit, note, entry->{ _id, displayName, mtLogin, country, avatar, profit, profitPct } }

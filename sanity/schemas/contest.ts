@@ -61,6 +61,13 @@ export const contestSchema = {
     // ─── ວັນເວລາ (ທຸກຄ່າເປັນເວລາເຊີບເວີຂອງໂບຣກ) ───
     { name: "registerOpenAt", title: "ເປີດຮັບສະໝັກ",  type: "datetime" },
     { name: "startAt",  title: "ເລີ່ມແຂ່ງ",            type: "datetime", validation: (R: any) => R.required() },
+    //  ເວລາທີ່ຕະຫຼາດເປີດຈິງ — ບໍ່ແມ່ນເວລາທີ່ປະກາດວ່າເລີ່ມແຂ່ງ
+    //
+    //  ຮອບ 2 ປະກາດເລີ່ມ 08:00 ແຕ່ຄຳເປີດຕັ້ງແຕ່ 05:00. ໄມ້ທີ່ເປີດໃນ
+    //  ຊ່ວງນັ້ນບໍ່ແມ່ນການລັກເທຣດກ່ອນເວລາ — ມັນເປັນພຽງຕະຫຼາດເປີດກ່ອນ
+    //  ນາລິກາຂອງເຮົາ. ປະຫວ່າງໄວ້ = ໃຊ້ເວລາເລີ່ມແຂ່ງຕາມເກົ່າ.
+    { name: "tradeFromAt", title: "ຕະຫຼາດເປີດ (ນັບການເທຣດກ່ອນເວລາແຕ່ນີ້)", type: "datetime",
+      description: "ປະຫວ່າງໄວ້ໄດ້ ຖ້າຮອບນີ້ເລີ່ມພ້ອມຕະຫຼາດເປີດພໍດີ" },
     { name: "endAt",    title: "ຈົບການແຂ່ງຂັນ",        type: "datetime", validation: (R: any) => R.required() },
     { name: "announceAt", title: "ປະກາດຜົນ",           type: "datetime" },
 
