@@ -197,6 +197,25 @@ export async function applyHeartbeat(
   const equity = p.money?.equity ?? 0
   const balance = p.money?.balance ?? 0
 
+  //  A beat MT5 could not fill in.
+  //
+  //  Between launching and finishing its handshake with the trade server the
+  //  terminal answers zero for every account figure, and the EA's first beat
+  //  after a restart can land inside that window. Entry 24 of round 2 posted
+  //  exactly one such beat at 00:01 Vientiane on 14 Dec, after four hours
+  //  offline — balance, equity, trades, lots, positions and deposits all zero
+  //  at once — and the board then carried "ລ້າງພອດ" all night against an
+  //  account holding its full 100,000.
+  //
+  //  A wipeout cannot look like this. Closing a position out leaves a closed
+  //  deal behind, so an account that lost its money reports trades, or is
+  //  still holding the position that is losing it. No money, no trades and no
+  //  positions is nobody reading the account — and the right thing to store
+  //  about a reading that never happened is nothing at all.
+  const unreadable =
+    balance === 0 && equity === 0 &&
+    (p.contest?.trades ?? 0) === 0 && (p.positions?.count ?? 0) === 0
+
   // The start balance that counts is the contest's own, so a demo funded with
   // the wrong amount cannot quietly compete on a different scale.
   const profit = contestProfit({ ...p, contest: { ...p.contest, deposits, withdrawals } }, expected)
@@ -237,9 +256,21 @@ export async function applyHeartbeat(
   // An entry the admin has not approved yet still reports; it simply stays
   // out of the running until a human has looked at the account.
   if (entry.status === "pending") status = "pending"
-  if (expected > 0 && equity <= expected * 0.1) {
+  //  Blown is a judgement about trading, so it needs a number that came from
+  //  trading and a race that has begun. Before the gun an empty account has
+  //  not lost anything — it has not been funded yet, which is the approval
+  //  screen's business and not the board's.
+  if (expected > 0 && equity <= expected * 0.1 && !unreadable && !beforeStart) {
     status = "blown"
     if (!had("blown")) flags.push(flag("blown", `equity fell to ${equity.toFixed(2)}`))
+  }
+  //  Silence the board can see. An EA that beats while the terminal reads
+  //  nothing would otherwise leave the entry looking fresh on its last good
+  //  figures for as long as it stayed disconnected, which is the one thing
+  //  the old blown-at-zero rule did get right.
+  if (unreadable && !had("no-data")) {
+    flags.push(flag("no-data",
+      "MT5 answered zero for every account figure — terminal not connected to the trade server"))
   }
   if (flags.length && status === "active") status = "flagged"
 
@@ -271,7 +302,7 @@ export async function applyHeartbeat(
   //  Only while the round is running. A curve of the days before the start
   //  is a flat line nobody opens, and sampling it would force a write.
   let sampled = false
-  if (live && (!last || t - last[0] >= SERIES_MS / 1000)) {
+  if (live && !unreadable && (!last || t - last[0] >= SERIES_MS / 1000)) {
     series.push([t, +equity.toFixed(2), +balance.toFixed(2)])
     series = series.slice(-MAX_SERIES)
     sampled = true
@@ -309,6 +340,15 @@ export async function applyHeartbeat(
   //  old number to the grave, and the approval screen would keep
   //  refusing an account that has been correct for days.
   set.startBalance = +(reported || expected).toFixed(2)
+  //  Keep only what this beat actually knows. lastSeen and the flag stay —
+  //  the EA is alive and the owner is being told the account is unreadable —
+  //  and every figure under them is left as whoever last read it saw it.
+  if (unreadable) {
+    for (const k of ["equity", "balance", "profit", "profitPct", "trades", "lots",
+                     "openPositions", "deposits", "withdrawals", "startBalance"]) {
+      delete set[k]
+    }
+  }
   const firstBeat = !entry.firstSeen
   if (firstBeat) set.firstSeen = now.toISOString()
   // Refreshed on every beat, not just the first: these are what the approval
@@ -333,10 +373,15 @@ export async function applyHeartbeat(
   //  would otherwise show a green tick and a red flag about the same number,
   //  and the owner has to decide which one to believe. Only done on a beat
   //  that raises nothing new, so a set and an append never meet in one patch.
-  const staleBalance = (entry.flags ?? []).some((f: any) => f?.kind === "start-balance")
-  if (!flags.length && staleBalance && expected > 0 && reported > 0 &&
-      Math.abs(reported - expected) / expected <= 0.01) {
-    set.flags = (entry.flags ?? []).filter((f: any) => f?.kind !== "start-balance")
+  //  A no-data flag goes the same way, on the first beat that does carry
+  //  figures: a terminal that took a few seconds to connect should leave no
+  //  permanent mark, while one that never connects keeps its flag standing.
+  const answered = (f: any) =>
+    (f?.kind === "start-balance" && expected > 0 && reported > 0 &&
+     Math.abs(reported - expected) / expected <= 0.01) ||
+    (f?.kind === "no-data" && !unreadable)
+  if (!flags.length && (entry.flags ?? []).some(answered)) {
+    set.flags = (entry.flags ?? []).filter((f: any) => !answered(f))
   }
 
   //  The whole point of the timer: a beat that says nothing new costs no
