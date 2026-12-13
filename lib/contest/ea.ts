@@ -1,6 +1,6 @@
 import { sanityWrite } from "@/lib/sanityWrite"
 import { blindIndex } from "@/lib/pii"
-import { codeOf, type Contest } from "@/lib/contest/store"
+import { codeOf, tradingOpensAt, type Contest } from "@/lib/contest/store"
 import { memo, forget } from "@/lib/memo"
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -253,8 +253,7 @@ export async function applyHeartbeat(
   //  forfeit over it would be our mistake charged to them. So the suspicion
   //  starts when trading became possible; the start we published keeps its
   //  own meaning everywhere else, the EA's own lock included.
-  const tradesFrom = contest.tradeFromAt ? Date.parse(contest.tradeFromAt) : NaN
-  const gunAt = Number.isFinite(tradesFrom) ? tradesFrom : startsAt
+  const gunAt = tradingOpensAt(contest)
   const beforeTrading = Number.isFinite(gunAt) && now.getTime() < gunAt
   const touched = (p.contest?.trades ?? 0) > 0 || (p.positions?.count ?? 0) > 0
   if (beforeTrading && touched && !had("early-trade")) {

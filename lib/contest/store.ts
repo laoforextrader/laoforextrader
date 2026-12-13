@@ -220,6 +220,32 @@ export async function currentContest(): Promise<Contest | null> {
  * board at the final whistle is not the result, and only a human who has
  * checked the accounts may say otherwise.
  */
+/**
+ * The moment this round's trading actually opens.
+ *
+ * Normally the start we published. A round announced for later than the
+ * market's own open carries `tradeFromAt` as well — round 2 said 08:00
+ * Vientiane and gold opens at 06:00 — and in that gap a contestant whose EA
+ * fired at the open is not early; we were late. Both the early-trade check
+ * and the lock the EA is handed read this, so the gate and the accusation
+ * can never disagree.
+ *
+ * Two guards, because this is the one date that can let somebody trade
+ * before everyone else: it is never later than the published start, and it
+ * is ignored when it sits more than a day before it. No market opens that
+ * far ahead of a start we chose, so a date typed wrong in Studio cannot open
+ * a round a week early — it just falls back to the start.
+ */
+export function tradingOpensAt(c: { startAt?: string; tradeFromAt?: string }): number {
+  const start = c.startAt ? Date.parse(c.startAt) : NaN
+  const from = c.tradeFromAt ? Date.parse(c.tradeFromAt) : NaN
+  if (!Number.isFinite(from)) return start
+  if (!Number.isFinite(start)) return from
+  if (from > start) return start
+  if (start - from > DAY) return start
+  return from
+}
+
 export function phaseOf(c: Contest, now: number = Date.now()): Contest["status"] {
   const ms = (s?: string) => (s ? Date.parse(s) : NaN)
   const open = ms(c.registerOpenAt), start = ms(c.startAt), end = ms(c.endAt)

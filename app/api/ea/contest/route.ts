@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server"
-import { currentContest, signBody, normCode, ownerEmailOf } from "@/lib/contest/store"
+import { currentContest, signBody, normCode, ownerEmailOf, tradingOpensAt } from "@/lib/contest/store"
 import { autoLink } from "@/lib/semi/store"
 import { memo } from "@/lib/memo"
 import { applyHeartbeat, entryByLogin, rankOf, type EaPayload } from "@/lib/contest/ea"
@@ -102,6 +102,13 @@ export async function POST(req: Request) {
   const endingSoon = Number.isFinite(endsAtMs)
     && endsAtMs - Date.now() < 2 * 60 * 60 * 1000
     && endsAtMs > Date.now()
+  //  When this round's trading opens, and whether it is open now. Not
+  //  `status`, which is derived from the start we published: a round that
+  //  announced a later start than the market's own open spends that gap in
+  //  "register" while the market is running.
+  const gunAt = tradingOpensAt(contest)
+  const inWindow = Number.isFinite(gunAt) && Date.now() >= gunAt
+    && (!Number.isFinite(endsAtMs) || Date.now() < endsAtMs)
 
   return NextResponse.json({
     ok: true,
@@ -114,14 +121,21 @@ export async function POST(req: Request) {
     // Epoch seconds as well as the ISO strings: MQL5 has no date parser, and
     // the EA was reading endsAt with StringToInteger, which turns
     // "2026-11-24T..." into 2026. Seconds are what it can actually use.
-    startsAtTs: contest.startAt ? Math.floor(Date.parse(contest.startAt) / 1000) : 0,
+    // This is the moment the EA gates on, which is when trading opens rather
+    // than the start above: a round announced for later than the market's own
+    // open (round 2 said 08:00, gold opens at 06:00) must not leave the EA
+    // refusing to trade - or worse, closing what it finds - through hours the
+    // market was running. `startsAt` keeps the announced start; nothing in the
+    // EA reads it, and anything that comes to should know which it wants.
+    startsAtTs: Number.isFinite(gunAt) ? Math.floor(gunAt / 1000) : 0,
     endsAtTs: contest.endAt ? Math.floor(Date.parse(contest.endAt) / 1000) : 0,
     // The panel locks itself on this, so the owner can move the start date in
-    // Sanity without anyone reinstalling an EA. Open only while the round is
-    // actually running: before the start there is nothing to trade for, and a
-    // trade placed early is the one thing the approval screen checks for.
-    locked: contest.status !== "live" ||
-            (!!contest.startAt && Date.now() < Date.parse(contest.startAt)),
+    // Sanity without anyone reinstalling an EA. Open only between the moment
+    // trading opens and the end of the round - `status` is derived from the
+    // published start, so on its own it would keep the EA shut through a gap
+    // it is not responsible for. A published result is already a 404 above,
+    // and a round past its end fails `inWindow`.
+    locked: !inWindow,
     // So the EA can show "3 days left" without trusting the local clock.
     serverTime: Math.floor(Date.now() / 1000),
     //  How often to call back. Every call is an invocation of this function,
