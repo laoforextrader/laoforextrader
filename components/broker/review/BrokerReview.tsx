@@ -80,6 +80,13 @@ export default function BrokerReview({
   const cons = textList(broker.cons)
   const bestFor = textList(broker.bestFor)
   const notFor = textList(broker.notFor)
+
+  //  ຜູ້ດູແລຝັ່ງລາວ: ຮູບ QR ແລະ ລິ້ງ ຕ່າງກໍເປັນທາງເຂົ້າຂອງໃຜຄົນໜຶ່ງ
+  //  ຈຶ່ງບໍ່ບັງຄັບໃຫ້ມີຄົບທັງສອງ. ຊື່ຊ່ອງທາງປະຫວ່າງໄວ້ = LINE
+  const supportQrSrc: string | undefined = broker.supportQr?.asset?.url
+  const supportQrUrl = broker.supportQrUrl?.trim() || undefined
+  const supportLabel = broker.supportQrLabel?.trim() || "LINE"
+
   const scoreRows = SCORE_ROWS.map((r) => ({
     label: r.label,
     value: broker.ratingBreakdown?.[r.key],
@@ -326,6 +333,53 @@ export default function BrokerReview({
             </CompanyRow>
           </dl>
         </section>
+
+        {/* ── Lao support channel ───────────────────────────────────────── */}
+        {/* A broker's international phone number is of little use to a Lao
+            reader; the person who actually answers them sits on LINE. The
+            QR and the link are two halves of one thing: on a desktop the QR
+            is scanned with a phone, and on a phone — where most of this
+            site is read — the QR is useless and the link is the only way
+            through. Either one alone renders; neither means no section. */}
+        {(supportQrUrl || supportQrSrc) && (
+          <section className="mt-12">
+            <h2 className={`${H2} mb-4`}>ຕິດຕໍ່ຜູ້ດູແລຝັ່ງລາວ</h2>
+            <div className={`${CARD} flex flex-col items-center gap-5 sm:flex-row sm:items-center`}>
+              {supportQrSrc && (
+                <Image
+                  src={supportQrSrc}
+                  alt={broker.supportQr?.alt || `QR ${supportLabel} ${broker.name}`}
+                  width={148}
+                  height={148}
+                  data-no-dim
+                  /* White plate, always: a QR inverted by dark mode does not
+                     scan, so this is one of the places a literal wins. */
+                  className="shrink-0 rounded-bk border border-bk-line bg-white p-2"
+                />
+              )}
+              <div className="min-w-0 text-center sm:text-left">
+                <div className="text-[17px] font-bold text-bk-ink">
+                  {supportLabel} — ພາສາລາວ / ໄທ
+                </div>
+                <p className="mt-1.5 text-[15px] leading-relaxed text-bk-muted">
+                  {supportQrSrc
+                    ? "ສະແກນ QR ດ້ວຍມືຖື ຫຼື ກົດປຸ່ມລຸ່ມນີ້ຖ້າກຳລັງອ່ານຈາກມືຖືຢູ່ແລ້ວ."
+                    : "ກົດປຸ່ມລຸ່ມນີ້ເພື່ອຕິດຕໍ່ຜູ້ດູແລ."}
+                </p>
+                {supportQrUrl && (
+                  <a
+                    href={supportQrUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-3 inline-flex min-h-[48px] items-center justify-center rounded-bk bg-accent px-5 text-[15px] font-bold text-white"
+                  >
+                    ເປີດ {supportLabel}
+                  </a>
+                )}
+              </div>
+            </div>
+          </section>
+        )}
 
         {/* ── verdict ───────────────────────────────────────────────────── */}
         {(bestFor.length > 0 || notFor.length > 0) && (

@@ -87,6 +87,11 @@ export interface Broker {
   phone?: string
   email?: string
   websiteLabel?: string
+  //  ຊ່ອງຕິດຕໍ່ຜູ້ດູແລຝັ່ງລາວ — QR ຕ້ອງມາຄູ່ກັບລິ້ງ ເພາະຄົນອ່ານຈາກມືຖື
+  //  ສະແກນ QR ທີ່ຢູ່ເທິງຈໍດຽວກັນບໍ່ໄດ້
+  supportQr?: any
+  supportQrLabel?: string
+  supportQrUrl?: string
   bestFor?: string[]
   notFor?: string[]
   verdict?: string

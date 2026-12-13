@@ -178,6 +178,7 @@ export const QUERIES = {
     licenses[]{ regulator, country, licenseNo, entity, isRepresentative },
     depositMethods[]{ name, currency, fee },
     registeredIn, registeredCity, founded, phone, email, websiteLabel, website,
+    supportQr { asset->{ url }, alt }, supportQrLabel, supportQrUrl,
     bestFor, notFor, reviewedAt, pros, cons, regulation, regulators, excerpt,
     faq[]{ q, a },
     affiliateUrl, registerUrl,

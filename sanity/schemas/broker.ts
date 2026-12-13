@@ -170,6 +170,18 @@ export const brokerSchema = {
     { name: "websiteLabel", title: "ເວັບໄຊທ໌ຫຼັກ (ຂໍ້ຄວາມທີ່ສະແດງ)", type: "string",
       description: "ເຊັ່ນ www.xm.com — ສະແດງຂໍ້ຄວາມນີ້ ແຕ່ລິ້ງໄປຫາ Register URL" },
 
+    //  ຊ່ອງຕິດຕໍ່ຜູ້ດູແລຝັ່ງລາວ — ເບີໂທສາກົນຂອງໂບຣກເກີບໍ່ຊ່ວຍຄົນລາວໄດ້ຫຼາຍ
+    //  QR ດຽວບໍ່ພໍ: ຄົນສ່ວນຫຼາຍອ່ານໜ້ານີ້ຈາກມືຖື ແລະ ສະແກນ QR ຈາກຈໍໂຕເອງບໍ່ໄດ້
+    //  ຈຶ່ງຕ້ອງມີລິ້ງນຳ. ປະຫວ່າງທັງສອງ = ບໍ່ສະແດງພາກນີ້ເລີຍ
+    { name: "supportQr", title: "QR ຕິດຕໍ່ຜູ້ດູແລ (ລາວ)", type: "image",
+      options: { hotspot: false },
+      description: "ຮູບ QR ຂອງ LINE / WhatsApp ສຳລັບຜູ້ດູແລຝັ່ງລາວ",
+      fields: [ { name: "alt", title: "Alt text", type: "string" } ] },
+    { name: "supportQrLabel", title: "ຊື່ຊ່ອງທາງ QR", type: "string",
+      description: "ເຊັ່ນ LINE · WhatsApp — ປະຫວ່າງໄວ້ຈະໃຊ້ຄຳວ່າ LINE" },
+    { name: "supportQrUrl", title: "ລິ້ງຊ່ອງທາງ QR", type: "url",
+      description: "ລິ້ງ LINE/WhatsApp ສຳລັບຄົນທີ່ເປີດຈາກມືຖື ເຊິ່ງສະແກນ QR ຈາກຈໍໂຕເອງບໍ່ໄດ້" },
+
     // ── Editorial ───────────────────────────────────────────────────────
     { name: "bestFor", title: "ເໝາະກັບໃຜ", type: "array", of: [{ type: "string" }] },
     { name: "notFor",  title: "ບໍ່ເໝາະກັບໃຜ", type: "array", of: [{ type: "string" }] },
