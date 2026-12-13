@@ -343,7 +343,7 @@ export default function BrokerReview({
             through. Either one alone renders; neither means no section. */}
         {(supportQrUrl || supportQrSrc) && (
           <section className="mt-12">
-            <h2 className={`${H2} mb-4`}>ຕິດຕໍ່ຜູ້ດູແລຝັ່ງລາວ</h2>
+            <h2 className={`${H2} mb-4`}>ຊ່ອງທາງຕິດຕໍ່ຜູ້ດູແລ</h2>
             <div className={`${CARD} flex flex-col items-center gap-5 sm:flex-row sm:items-center`}>
               {supportQrSrc && (
                 <Image
@@ -359,7 +359,7 @@ export default function BrokerReview({
               )}
               <div className="min-w-0 text-center sm:text-left">
                 <div className="text-[17px] font-bold text-bk-ink">
-                  {supportLabel} — ພາສາລາວ / ໄທ
+                  {supportLabel}
                 </div>
                 <p className="mt-1.5 text-[15px] leading-relaxed text-bk-muted">
                   {supportQrSrc
