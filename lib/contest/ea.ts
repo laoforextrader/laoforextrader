@@ -1,6 +1,6 @@
 import { sanityWrite } from "@/lib/sanityWrite"
 import { blindIndex } from "@/lib/pii"
-import { codeOf, tradingOpensAt, type Contest } from "@/lib/contest/store"
+import { codeOf, normCode, signBody, tradingOpensAt, type Contest } from "@/lib/contest/store"
 import { memo, forget } from "@/lib/memo"
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -447,10 +447,24 @@ export async function entryByLogin(contestId: string, login: string) {
 }
 
 async function entryByLoginFresh(contestId: string, login: string) {
+  //  One login can own two documents. Somebody whose registration was
+  //  cancelled registers again — often with the same MT5 account, because
+  //  the account was never the problem — and round 2 has two such pairs.
+  //  This query had no order and no filter, so which of the two a heartbeat
+  //  bound to was luck: pick the cancelled one and every beat is answered
+  //  401 against a code the contestant was told to stop using, forever,
+  //  while the live entry sits at "waiting for their EA". The live
+  //  registration is the only answer, and the newest of them if there are
+  //  somehow several — the same rule myEntry() already shows the contestant.
+  //
+  //  A disqualified entry is still found on purpose: the route answers it
+  //  with 403 and a reason, which is the honest reply to an EA that is
+  //  still beating for an account that is out.
   const entry = await sanityWrite.fetch<any>(
-    `*[_type == "contestEntry" && contest._ref == $id && mtLogin == $login][0]{
+    `*[_type == "contestEntry" && contest._ref == $id && mtLogin == $login
+       && status != "cancelled"] | order(_createdAt desc)[0]{
        _id, entryCodeEnc, status, firstSeen, flags, series, startBalance,
-       displayName, ownerEmailEnc, lastSeen
+       displayName, ownerEmailEnc, ownerEmailHash, lastSeen
      }`,
     { id: contestId, login }
   )
@@ -458,3 +472,67 @@ async function entryByLoginFresh(contestId: string, login: string) {
   // or returned to the caller's response.
   return entry ? { ...entry, entryCode: codeOf(entry) } : null
 }
+
+/**
+ * Why a heartbeat's signature failed, in a sentence the contestant can act on.
+ *
+ * This string is the diagnosis almost nobody else will ever get: the EA prints
+ * the server's reply verbatim in the Experts tab — `[CONTEST] push failed
+ * code=401 · server said: …` — while its own panel blames the URL allow-list
+ * for every failure there is. "bad signature" therefore sent people to check
+ * the one setting that was already right. Entry #13 of round 2 spent six days
+ * there, EA locked, hand-trading because it was the only thing that worked.
+ *
+ * The common cause is not a typo. It is a contestant who registered twice and
+ * pasted the code from the first confirmation message — the one still sitting
+ * in their chat history, belonging to an entry since cancelled. So when the
+ * signature matches a code we issued, say whose it is. No code is ever echoed
+ * back, and a code belonging to somebody else is never identified.
+ */
+export async function wrongCodeHint(
+  contestId: string,
+  login: string,
+  entryId: string,
+  ownerHash: string | undefined,
+  raw: string,
+  sign: string,
+): Promise<string> {
+  const plain = `wrong entry code for account ${login}` +
+    " — this account's code is at laoforextrader.com/contest/me"
+
+  let others: Array<{ _id: string; mtLogin?: string; status?: string; ownerEmailHash?: string; code: string }>
+  try {
+    others = await roundCodes(contestId)
+  } catch {
+    return plain   // a failed lookup must never turn a 401 into a 500
+  }
+
+  //  Excluded by document, not by account number: the commonest twin of all
+  //  is a cancelled registration for the SAME login, whose code is the one
+  //  still sitting in the contestant's chat history.
+  const hit = others.find(o =>
+    o.code && o._id !== entryId &&
+    (signBody(raw, o.code) === sign || signBody(raw, normCode(o.code)) === sign))
+  if (!hit) return plain
+  if (!ownerHash || hit.ownerEmailHash !== ownerHash) {
+    return `that entry code was issued to a different entry — ${plain}`
+  }
+  const whose = hit.status === "cancelled" ? "cancelled entry" : "other entry"
+  const which = hit.mtLogin === login
+    ? `your ${whose} on this same account`
+    : `your ${whose} on account ${hit.mtLogin}`
+  return `this is the code for ${which}. The entry that is running now has a` +
+    " different code — copy it from laoforextrader.com/contest/me"
+}
+
+/** Every code issued for this round, unsealed in memory for the check above. */
+const roundCodes = (contestId: string) =>
+  memo(`contest:codes:${contestId}`, 5 * 60_000, async () => {
+    const rows = await sanityWrite.fetch<any[]>(
+      `*[_type == "contestEntry" && contest._ref == $id]{
+         _id, mtLogin, status, ownerEmailHash, entryCodeEnc
+       }`,
+      { id: contestId },
+    )
+    return (rows ?? []).map(r => ({ ...r, code: codeOf(r) }))
+  })

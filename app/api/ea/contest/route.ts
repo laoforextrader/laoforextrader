@@ -2,7 +2,7 @@ import { NextResponse } from "next/server"
 import { currentContest, signBody, normCode, ownerEmailOf, tradingOpensAt } from "@/lib/contest/store"
 import { autoLink } from "@/lib/semi/store"
 import { memo } from "@/lib/memo"
-import { applyHeartbeat, entryByLogin, rankOf, type EaPayload } from "@/lib/contest/ea"
+import { applyHeartbeat, entryByLogin, rankOf, wrongCodeHint, type EaPayload } from "@/lib/contest/ea"
 import { notifyEaConnected } from "@/lib/contest/notify"
 
 export const runtime = "nodejs"
@@ -34,7 +34,12 @@ export async function POST(req: Request) {
 
   const entry = await entryByLogin(contest._id, login)
   if (!entry?.entryCode) {
-    return NextResponse.json({ error: "account not registered for this round" }, { status: 404 })
+    //  Also printed verbatim into the contestant's Experts tab, so it says
+    //  which account and what to do about it.
+    return NextResponse.json({
+      error: `account ${login} is not registered for this round` +
+        " — check the MT5 login, or register at laoforextrader.com/contest",
+    }, { status: 404 })
   }
   if (entry.status === "disqualified") {
     return NextResponse.json({ error: "entry disqualified" }, { status: 403 })
@@ -46,7 +51,12 @@ export async function POST(req: Request) {
   // what this guards against.
   const code = entry.entryCode as string
   if (signBody(raw, code) !== sign && signBody(raw, normCode(code)) !== sign) {
-    return NextResponse.json({ error: "bad signature" }, { status: 401 })
+    //  The EA prints this sentence into the Experts tab, and it is the only
+    //  diagnosis the contestant gets — see wrongCodeHint.
+    return NextResponse.json(
+      { error: await wrongCodeHint(contest._id, login, entry._id, entry.ownerEmailHash, raw, sign) },
+      { status: 401 },
+    )
   }
 
   let body: EaPayload

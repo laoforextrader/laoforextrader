@@ -260,7 +260,22 @@ export function readiness(e: AdminEntry, contest: Contest): Readiness[] {
   const started = contest.startAt
     ? Date.now() >= Date.parse(contest.startAt)
     : contest.status === "live"
+  //  "Connected" has to mean connected NOW, not connected once.
+  //
+  //  It used to be `!!lastSeen`, a latch that could only ever go green. Entry
+  //  #13 of round 2 reported correctly on 8 Dec, went green, sent the owner
+  //  the "ready to approve" message — and was never heard from again, because
+  //  the contestant later pasted the entry code of his own earlier, cancelled
+  //  registration into the EA. Six days later the approval screen still
+  //  showed a green tick on an entry whose EA had been answered 401 on every
+  //  beat since, and whose owner was hand-trading because his EA sat locked.
+  //  The screen has to be able to say no.
+  //
+  //  Half an hour: the EA pushes every 300s and the server writes lastSeen at
+  //  most every five minutes, so anything under ~15 minutes would call a
+  //  healthy entry silent. Thirty is two missed writes.
   const seen = !!e.lastSeen
+  const quiet = e.lastSeen ? Date.now() - Date.parse(e.lastSeen) > 30 * 60_000 : true
   const expected = contest.startBalance ?? 0
   const balOk = typeof e.startBalance === "number" && expected > 0 &&
     Math.abs(e.startBalance - expected) / expected <= 0.01
@@ -270,9 +285,13 @@ export function readiness(e: AdminEntry, contest: Contest): Readiness[] {
   return [
     {
       label: "EA connected",
-      ok: seen,
+      ok: seen && !quiet,
       blocking: true,
-      detail: seen ? `last seen ${seenAt(e.lastSeen!)}` : "no heartbeat yet",
+      detail: !seen
+        ? "no heartbeat yet"
+        : quiet
+          ? `silent since ${seenAt(e.lastSeen!)} — the EA is not reporting`
+          : `last seen ${seenAt(e.lastSeen!)}`,
     },
     {
       label: "Demo account",
