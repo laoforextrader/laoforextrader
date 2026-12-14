@@ -383,8 +383,22 @@ export async function linkAccount(
   if (owner && owner !== email) {
     return { ok: false, reason: "already-linked" }
   }
+  // The owner is allowed to re-key; a stranger is not.
+  //
+  // A fresh EA install mints a NEW random key — MakeWebKey(), kept in
+  // MQL5\Files\RMSemi\acc<login>.key — so moving an account to a VPS, or
+  // reinstalling the terminal, leaves the website holding the old machine's
+  // key. Both doors then shut on the person who owns the account: the new EA
+  // gets 401 and its panel says "key mismatch — re-link on the website", and
+  // re-linking was refused right here. Account 1006422 hit exactly that on
+  // 2026-12-14, the morning its owner moved to the free VPS.
+  //
+  // Asking for the old key only has a job while we do not know who the owner
+  // is. Someone signed in as the recorded owner can already drive this
+  // account from the dashboard, so proving the previous key proves nothing
+  // they have not proved by being signed in.
   const storedKey = doc ? keyOf(doc) : ""
-  if (storedKey && !sameKey(storedKey, key)) {
+  if (storedKey && !owner && !sameKey(storedKey, key)) {
     return { ok: false, reason: "bad-key" }
   }
 
@@ -454,8 +468,46 @@ async function sealKey(account: string, e: CacheEntry, key: string): Promise<voi
  * key). They heal themselves here, on the next heartbeat, with nobody having
  * to touch the data by hand. Only the dash form is forgiven: the key material
  * still has to be exactly right.
+ *
+ * A failure is also where a re-keyed account recovers — see the comment on
+ * the re-read below.
  */
 export async function verifySignature(
+  account: string, e: CacheEntry, raw: string, sign: string
+): Promise<boolean> {
+  if (await matchesStoredKey(account, e, raw, sign)) return true
+
+  //  The key may have changed since this instance cached the document: the
+  //  owner reinstalled the EA, which mints a new one, and re-linked on the
+  //  site. The cache has no expiry and linkAccount can only clear the copy
+  //  held by the instance that served it, so without this re-read some
+  //  instances would go on refusing the new key for as long as they live —
+  //  and the EA's panel would say "key mismatch" on an account the owner had
+  //  just re-linked.
+  //
+  //  Only reached on a signature that already failed, and then at most once a
+  //  minute per account, so the healthy heartbeat still costs no extra read
+  //  and a flood of bad signatures cannot turn into a flood of them.
+  const last = reread.get(account) ?? 0
+  if (Date.now() - last < REREAD_MS) return false
+  reread.set(account, Date.now())
+
+  const fresh = await fetchDoc(account)
+  if (!fresh || keyOf(fresh) === keyOf(e.doc)) return false
+  e.doc.dashKeyEnc = fresh.dashKeyEnc
+  e.doc.legacyDashKeyPlain = fresh.legacyDashKeyPlain
+  e.doc.ownerEmailHash = fresh.ownerEmailHash
+  e.doc.ownerEmailEnc = fresh.ownerEmailEnc
+  e.doc.ownerName = fresh.ownerName
+  return matchesStoredKey(account, e, raw, sign)
+}
+
+/** When this instance last re-read a document because a signature failed. */
+const reread: Map<string, number> =
+  (globalThis as any).__semiReread ?? ((globalThis as any).__semiReread = new Map())
+const REREAD_MS = 60_000
+
+async function matchesStoredKey(
   account: string, e: CacheEntry, raw: string, sign: string
 ): Promise<boolean> {
   const stored = keyOf(e.doc)
