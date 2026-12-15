@@ -109,6 +109,11 @@ export interface BoardRow {
   //  turns into its own wording.
   ok?: boolean
   why?: string[]
+  //  Nothing has been heard from this entry: either past the round's silence
+  //  limit, or never reported at all. Such a row carries no standing anybody
+  //  can trust, so it sorts below everyone — below a blown account, which at
+  //  least told us what happened to it.
+  silent?: boolean
   //  Set by the owner after logging into the account. It outranks every
   //  number above it, which is the point: those numbers come from an EA
   //  that may have stopped reporting days ago.
@@ -413,6 +418,8 @@ export function rankBoard(rows: BoardRow[], lim: ContestLimits): BoardRow[] {
     if (r.status === "blown") why.push("blown")
     if (typeof lim.ddLimitPct === "number" && lim.ddLimitPct > 0
         && typeof r.maxDDPct === "number" && r.maxDDPct > lim.ddLimitPct) why.push("dd")
+    //  The two "not enough yet" criteria. They are counted here but they do
+    //  not cost anyone their place until the round is over — see `pending`.
     if (typeof lim.minTrades === "number" && lim.minTrades > 0
         && (r.trades ?? 0) < lim.minTrades) why.push("trades")
     if (typeof lim.minTradeDays === "number" && lim.minTradeDays > 0
@@ -428,11 +435,37 @@ export function rankBoard(rows: BoardRow[], lim: ContestLimits): BoardRow[] {
     //  number to be wrong about, and the table already says it is waiting.
     if (typeof lim.staleHours === "number" && lim.staleHours > 0
         && typeof staleFor === "number" && staleFor >= lim.staleHours) why.push("stale")
-    return { ...r, staleFor, ok: why.length === 0, why }
+    //  A minimum that is still reachable is not a verdict.
+    //
+    //  Round 2 asks for 6 trading days and 50 orders, and on its second
+    //  morning every single entry was short of six days — so every row
+    //  failed, nobody held a rank, the numbers column was a column of
+    //  dashes and the podium did not render at all. A board cannot spend
+    //  five days telling eighteen people they are all out of the running
+    //  for not yet having done something the calendar will not let them do.
+    //
+    //  So these two are set aside while the round is running and bite the
+    //  moment it ends, which is when they were always meant to. The rule is
+    //  printed above the table throughout, so nobody is surprised by it.
+    //  Drawdown is not in this group: a limit once passed stays passed.
+    const live = lim.endAt ? now < Date.parse(lim.endAt) : true
+    const biting = live ? why.filter(w => w !== "trades" && w !== "days") : why
+    return {
+      ...r, staleFor, why,
+      ok: biting.length === 0,
+      silent: why.includes("stale") || !r.lastSeen,
+    }
   })
+  //  Three bands, and profit decides the order inside each.
+  //
+  //    0  in the running
+  //    1  out of the running, but still reporting — a blown account, a
+  //       drawdown already past the limit. The board knows what happened.
+  //    2  silent. Nobody has confirmed a figure on this row, so it cannot
+  //       sit above a contestant whose loss we can actually see.
+  const band = (r: BoardRow) => (r.silent ? 2 : r.ok ? 0 : 1)
   return judged.sort((a, b) =>
-    (a.ok === b.ok) ? (b.profit ?? -Infinity) - (a.profit ?? -Infinity)
-                    : (a.ok ? -1 : 1))
+    band(a) - band(b) || (b.profit ?? -Infinity) - (a.profit ?? -Infinity))
 }
 
 //  How many people are in this round — the number the seat counter, the

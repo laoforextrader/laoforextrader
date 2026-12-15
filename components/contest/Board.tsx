@@ -70,10 +70,12 @@ export function RankMark({ place }: { place: number }) {
 }
 
 function Podium({ rows: all, marks, currency }: { rows: BoardRow[]; marks: Map<string, AvatarDef>; currency?: string }) {
-  //  Only entries in the running stand on the podium. Without this an entry
-  //  that broke the drawdown limit could take third place on the strength of
-  //  a number the rules already disqualified.
-  const rows = all.filter(r => r.ok !== false)
+  //  Only entries in the running stand on the podium, and only in profit.
+  //  Without the first an entry that broke the drawdown limit could take
+  //  third place on the strength of a number the rules already disqualified;
+  //  without the second, a day when three people are down would crown the
+  //  smallest loss. The table below still numbers everyone in the running.
+  const rows = all.filter(r => r.ok !== false && (r.profit ?? 0) > 0)
   if (rows.length < 3) return null
   const cell = (r: BoardRow, place: 1 | 2 | 3) => (
     <div
@@ -140,12 +142,14 @@ export default function Board({ rows, t, slug, currency, limits, showPodium = tr
   //  A full bar means "at the round's limit". With no limit set, keep the old
   //  scale where half the account fills it.
   const ddScale = (typeof ddLim === "number" && ddLim > 0) ? 100 / ddLim : 2
-  //  A place is something you finish in profit. An entry that ends the round
-  //  down 100% has not come third, however few people were left above it —
-  //  and the podium above this table would be saying "third: not awarded"
-  //  while the table handed a bronze to a wiped-out account.
+  //  Everyone still in the running is numbered, in profit or not: this is a
+  //  standings table and a contestant who is down $18 is twelfth, not
+  //  nowhere. What does not get a number is a row that is out — a blown
+  //  account, a drawdown past the limit, an EA nobody has heard from — so
+  //  the numbers always read as "places being contested" and the podium
+  //  above can never be contradicted by the table under it.
   let rank = 0
-  const places = rows.map(r => (r.ok !== false && (r.profit ?? 0) > 0) ? ++rank : 0)
+  const places = rows.map(r => r.ok !== false ? ++rank : 0)
   return (
     <>
       {showPodium && <Podium rows={rows} marks={marks} currency={currency} />}
