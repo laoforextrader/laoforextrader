@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react"
 import Link from "next/link"
 import { CandleBand, Arrow } from "@/components/contest/icons"
-import Round2Strip from "@/components/contest/Round2Strip"
 
 // The contest promo that sits under the homepage hero.
 //
@@ -207,14 +206,6 @@ export default function HomeContestBanner({ contest }: { contest: HomeContest })
           )}
         </div>
 
-        {/* Round 2 sits under the panel rather than inside it. The panel paints
-            a fixed dark surface in both themes; the strip is built from the
-            page's own tokens and reads correctly on either sheet. Keeping them
-            apart is also what stops a change here from touching the panel that
-            used to knock this page out of dark mode. */}
-        <div className="mt-2">
-          <Round2Strip lang="lo" compact />
-        </div>
       </div>
     </section>
   )

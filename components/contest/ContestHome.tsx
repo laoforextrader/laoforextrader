@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react"
 import Link from "next/link"
 import { DICT, LANGS, LANG_LABEL, loc, pickLang, shortDay, shortDayTime, type Lang } from "@/lib/contest/i18n"
-import Round2Strip, { useRound2Phase } from "@/components/contest/Round2Strip"
 import type { BoardRow, Contest } from "@/lib/contest/store"
 import { Medal, Clock, Users, Chart, Gift, Info, Arrow, External, CandleBand } from "@/components/contest/icons"
 import Sponsors from "@/components/contest/Sponsors"
@@ -123,8 +122,6 @@ export default function ContestHome({
     contest.status === "live" ? contest.endAt :
     contest.announceAt
   )
-  //  "far" = รอบนี้ยังแข่งอยู่และยังไม่ใกล้วันจบ -> ช่องนั้นยังเป็นกล่องปิดรับตามเดิม
-  const r2 = useRound2Phase(contest.endAt)
   const prizes = [...(contest.prizes ?? [])].sort((a, b) => (a.place ?? 9) - (b.place ?? 9))
   //  What the round actually was. "In profit" is the honest headline for a
   //  martingale contest: in round 1 it was 2 of 20.
@@ -299,12 +296,15 @@ export default function ContestHome({
                     </span>
                   )}
                 </>
-              ) : r2 && r2 !== "far" ? (
-                /* Near the end of a round the box stops saying "no" and
-                   starts saying "not yet, here is when". Same slot: it is
-                   where a visitor looks to find out if they can get in. */
-                <Round2Strip lang={lang} endAt={contest.endAt} />
               ) : (
+                /* The slot that used to carry a "round 2 opens on the 7th"
+                   countdown. It was driven by a date compiled into the
+                   build, so the morning round 2 actually began it was still
+                   announcing itself as open and offering a live Register
+                   button into a form that refuses everyone. A box that
+                   invites people into a round already being fought is worse
+                   than no box. When round 3 wants a countdown it reads
+                   `registerOpenAt` off that round's own document. */
                 /* A full round is the first thing a visitor needs to know;
                    grey small print was being read as "register here". */
                 <div className={`inline-flex items-center gap-3 rounded-bk border px-4 py-3 ${
