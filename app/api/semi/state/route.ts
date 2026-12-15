@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server"
 import { getServerSession } from "next-auth"
 import { authOptions } from "@/lib/auth"
-import { load, markWatching, readSeries, watchedCommand, pendingCommand, emailOf } from "@/lib/semi/store"
+import { loadForRead, markWatching, readSeries, watchedCommand, pendingCommand, emailOf } from "@/lib/semi/store"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -23,7 +23,10 @@ export async function GET(req: Request) {
   const waiting = url.searchParams.get("w") === "1"
   if (!account) return NextResponse.json({ error: "missing acc" }, { status: 400 })
 
-  const entry = await load(account)
+  //  loadForRead, not load: this instance may have cached the document hours
+  //  ago and would otherwise answer the first poll of a page with the settings
+  //  as they stood back then.
+  const entry = await loadForRead(account)
   if (!entry) return NextResponse.json({ error: "account not found" }, { status: 404 })
   //  emailOf(), because a sealed account has no plaintext ownerEmail.
   if (emailOf(entry.doc) !== email) {

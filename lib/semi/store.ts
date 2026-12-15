@@ -167,6 +167,59 @@ export async function load(account: string): Promise<CacheEntry | null> {
   return entry
 }
 
+/** When this instance last re-read a document its cache looked behind on. */
+const refetched: Map<string, number> =
+  (globalThis as any).__semiRefetched ?? ((globalThis as any).__semiRefetched = new Map())
+//  Older than this and the cached snapshot is behind whatever the EA has been
+//  pushing: its fastest beat is 3s and the flush below runs every 15s, so a
+//  watched account is never legitimately this quiet.
+const STALE_MS = 45_000
+//  One re-read per account per instance in this window, no matter how often
+//  the dashboard polls. An account whose EA really is off gets a read every
+//  15s from the one browser watching it, which is also how it notices the EA
+//  coming back on an instance that is not this one.
+const RECHECK_MS = 15_000
+
+/**
+ * `load()` for the dashboard: the same cache, minus the copy it can tell is old.
+ *
+ * The cache has no expiry on purpose — it is written by whichever instance the
+ * EA's heartbeat lands on, and that instance holds the newest truth there is.
+ * Every OTHER instance holds whatever the document said when it first looked,
+ * for as long as it lives, and the dashboard's polls are spread across all of
+ * them. The browser throws away a snapshot older than one it has already shown
+ * (see `seenTs` in SemiDashboard), so this only ever showed as a flicker — but
+ * the FIRST poll of a page has nothing to compare against, so a stale instance
+ * answering it set the whole screen to values from hours ago. Open the page and
+ * the grid step read 150, three seconds later it read 300.
+ *
+ * So: trust the cache while it is plausibly current, and re-read the document
+ * when it is not. Never on the EA's own path — an instance mid-heartbeat is
+ * the one with the newest state, and re-reading there would overwrite it.
+ */
+export async function loadForRead(account: string): Promise<CacheEntry | null> {
+  const hit = mem.get(account)
+  if (!hit) return load(account)
+  //  Holds state Sanity has not been told about yet: by definition the newest.
+  if (hit.dirty) return hit
+  const now = Date.now()
+  const seen = hit.doc.lastSeen ? Date.parse(hit.doc.lastSeen) : 0
+  if (seen && now - seen < STALE_MS) return hit
+  if ((refetched.get(account) ?? 0) > now - RECHECK_MS) return hit
+  refetched.set(account, now)
+  const doc = await fetchDoc(account)
+  if (!doc) return hit
+  const fresher = doc.lastSeen ? Date.parse(doc.lastSeen) : 0
+  //  The document is no newer than what we hold; keep the copy we have rather
+  //  than throw away a cache for nothing.
+  if (fresher <= seen) return hit
+  let state: any = null
+  try { state = doc.state ? JSON.parse(doc.state) : null } catch { state = null }
+  const entry: CacheEntry = { doc, state, lastFlush: now, dirty: false }
+  mem.set(account, entry)
+  return entry
+}
+
 /** True while a dashboard has polled recently — the EA speeds up to 3s. */
 export function isWatched(e: CacheEntry): boolean {
   const until = e.doc.watchUntil ? Date.parse(e.doc.watchUntil) : 0
@@ -213,14 +266,26 @@ export async function saveState(
   const e = await load(account)
   if (!e) return null
 
-  //  Taken before the snapshot is replaced: a change in mode or in either
-  //  side's state has to reach Sanity now, not at the next 15-second flush.
-  //  Other lambda instances read the document when their own cache is older,
-  //  and a dashboard that polls one of those would otherwise be shown the
-  //  previous mode — which looks exactly like the panel flipping back.
-  const sig = (v: any) =>
-    String(v?.state?.mode ?? "") + "|" +
-    (Array.isArray(v?.sides) ? v.sides.map((d: any) => `${d?.side}:${d?.state}`).join(",") : "")
+  //  Taken before the snapshot is replaced: a change in any of these has to
+  //  reach Sanity now, not at the next flush. Other lambda instances answer
+  //  the dashboard from their own copy of the document, and a value that
+  //  exists only in this instance's cache reads, over there, as the value
+  //  never having changed — which is what made the panel flip back.
+  //
+  //  The four settings are in here for that reason and not because they move
+  //  often: they move about once a week, so forcing a flush on them costs
+  //  almost nothing, and an owner who sets the grid to 300 and comes back to
+  //  a panel reading 150 has no way to tell a lost setting from a lie.
+  const sig = (v: any) => {
+    const t = v?.state ?? {}
+    return [
+      t.mode ?? "",
+      t.firstLot ?? "", t.gridPips ?? "", t.guardPct ?? "",
+      t.notify === false ? "off" : "on",
+      t.guardHit ? "hit" : "",
+      Array.isArray(v?.sides) ? v.sides.map((d: any) => `${d?.side}:${d?.state}`).join(",") : "",
+    ].join("|")
+  }
   const before = sig(e.state)
 
   e.state = state
