@@ -44,6 +44,9 @@ export interface Contest {
   tradeFromAt?: string
   endAt: string
   announceAt?: string
+  //  A door held open after the round has already started, for the handful
+  //  of people who missed the gun. See `registrationOpen`.
+  lateRegisterUntil?: string
   //  ເກນຕັດສິນຂອງຮອບ — see ContestLimits
   ddLimitPct?: number
   minTradeDays?: number
@@ -183,6 +186,7 @@ export function silentHours(
 const CONTEST_FIELDS = `
   _id, title, "slug": slug.current, status, broker, accountType, startBalance,
   currency, symbol, brokerSignupUrl, registerOpenAt, startAt, tradeFromAt, endAt, announceAt,
+  lateRegisterUntil,
   prizes, prizeNote, poolNote, perks, earlyBirdCount, rules, prizeTerms, sponsors, recap, maxEntries,
   ddLimitPct, minTradeDays, minTrades, staleHours, resultsPublished, finalNote,
   winners[]{ place, verifiedProfit, note, entry->{ _id, displayName, mtLogin, country, avatar, profit, profitPct } }
@@ -257,6 +261,34 @@ export function phaseOf(c: Contest, now: number = Date.now()): Contest["status"]
   if (Number.isFinite(start) && now >= start) return "live"
   if (Number.isFinite(open) && now >= open) return "register"
   return "upcoming"
+}
+
+/**
+ * May somebody still sign up for this round?
+ *
+ * Normally this is nothing but the phase: a round takes entries while it is
+ * in `register` and stops the moment it starts. Round 2 needed more than
+ * that — two people missed the gun by a day and the owner wanted them in —
+ * and there is no safe way to reopen the gate by moving a date. `startAt` is
+ * what the EA locks on, so pushing it forward would lock every contestant
+ * out in the middle of the round, and the EA closes what it finds outside
+ * its window: it would have flattened their open trades.
+ *
+ * So this is a second switch that opens the sign-up form and nothing else.
+ * The board stays up, the homepage still says the round is running, and no
+ * EA ever sees it. The sign-up page is not linked from anywhere while a
+ * round is live, so in practice only the people sent the link find it.
+ *
+ * It is a deadline rather than a flag on purpose. A flag stays on until
+ * somebody remembers it; a time closes itself.
+ */
+export function registrationOpen(c: Contest, now: number = Date.now()): boolean {
+  if (c.status === "register") return true
+  const until = c.lateRegisterUntil ? Date.parse(c.lateRegisterUntil) : NaN
+  if (!Number.isFinite(until) || now >= until) return false
+  //  Never past the end of the round, whatever that date says.
+  const end = c.endAt ? Date.parse(c.endAt) : NaN
+  return !Number.isFinite(end) || now < end
 }
 
 /** A round as the site should see it: its phase written into `status`. */
@@ -606,7 +638,7 @@ export async function registerEntry(input: RegisterInput): Promise<RegisterResul
   const contest = dated(await sanityWrite.fetch<Contest | null>(
     `*[_type == "contest" && _id == $id][0]{${CONTEST_FIELDS}}`, { id: contestId }
   ))
-  if (!contest || contest.status !== "register") return { ok: false, reason: "closed" }
+  if (!contest || !registrationOpen(contest)) return { ok: false, reason: "closed" }
 
   // Three uniqueness checks, because the first two are cheap to defeat: a new
   // Gmail is free and Exness hands out demo accounts without limit. A phone

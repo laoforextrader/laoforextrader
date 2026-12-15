@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server"
 import { getServerSession } from "next-auth"
 import { authOptions } from "@/lib/auth"
-import { currentContest, registerEntry, entryCount } from "@/lib/contest/store"
+import { currentContest, registerEntry, entryCount, registrationOpen } from "@/lib/contest/store"
 import { sendAdminTelegram, escapeHtml } from "@/lib/alertAdmin"
 import { waRepair, waLooksValid } from "@/lib/contest/phone"
 
@@ -64,7 +64,7 @@ export async function POST(req: Request) {
   }
 
   const contest = await currentContest()
-  if (!contest || contest.status !== "register") {
+  if (!contest || !registrationOpen(contest)) {
     return NextResponse.json({ error: "closed", reason: "closed" }, { status: 409 })
   }
 

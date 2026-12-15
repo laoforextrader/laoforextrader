@@ -2,7 +2,7 @@ import { redirect } from "next/navigation"
 import type { Metadata } from "next"
 import { getServerSession } from "next-auth"
 import { authOptions } from "@/lib/auth"
-import { currentContest, contestBySlug, myEntry, entryCount } from "@/lib/contest/store"
+import { currentContest, contestBySlug, myEntry, entryCount, registrationOpen } from "@/lib/contest/store"
 import { isAdminEmail } from "@/lib/admin/auth"
 import RegisterForm from "@/components/contest/RegisterForm"
 
@@ -47,7 +47,9 @@ export default async function ContestRegisterPage(
       // Full is as closed as closed, from the form's point of view.
       //  In preview the form is shown open whatever the round's switch says,
       //  because the point is to read the page as a contestant will.
-      open={(contest.status === "register" || !!preview) &&
+      //  `registrationOpen` also covers a round the owner has reopened for a
+      //  latecomer after it started — the board stays live, this form does not.
+      open={(registrationOpen(contest) || !!preview) &&
             (!contest.maxEntries || entries < contest.maxEntries)}
       full={!!contest.maxEntries && entries >= contest.maxEntries}
       rules={contest.rules ?? []}
