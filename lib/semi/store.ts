@@ -213,6 +213,33 @@ export async function loadForRead(account: string): Promise<CacheEntry | null> {
   //  The document is no newer than what we hold; keep the copy we have rather
   //  than throw away a cache for nothing.
   if (fresher <= seen) return hit
+  //  Carry forward what this instance wrote and Sanity may not be serving yet.
+  //  `markWatching` and `queueCommand` both commit with visibility "async", so
+  //  a read a moment later can legitimately come back without them, and taking
+  //  the older copy here is not a cosmetic loss.
+  //
+  //  `watchUntil` is how the EA is told somebody is watching. Overwriting it
+  //  with a lagging copy put the whole control channel in a loop it could not
+  //  leave: the re-read above only happens when the EA has been quiet, the EA
+  //  is quiet because it believes nobody is watching, and the re-read was what
+  //  kept it believing that. The heartbeat stayed on its slow beat, and every
+  //  command queued from the dashboard then expired unseen (CMD_TTL_MS) — on
+  //  screen, "the EA has not collected that command yet", for ever.
+  const localWatch = hit.doc.watchUntil ? Date.parse(hit.doc.watchUntil) : 0
+  const docWatch = doc.watchUntil ? Date.parse(doc.watchUntil) : 0
+  if (localWatch > docWatch) doc.watchUntil = hit.doc.watchUntil
+  //  A command queued here seconds ago, for the same reason. Losing it would
+  //  also lose the `doc.cmd` that makes takeCommand re-read the queue at all,
+  //  so the command would not even be recovered on the EA's next beat. A
+  //  command the EA has already taken comes back cleared under the same id,
+  //  which is why this compares ids rather than looking at `cmd`.
+  if ((hit.doc.cmdId ?? 0) > (doc.cmdId ?? 0)) {
+    doc.cmdId = hit.doc.cmdId
+    doc.cmd = hit.doc.cmd
+    doc.cmdLot = hit.doc.cmdLot
+    doc.cmdAt = hit.doc.cmdAt
+    doc.cmdBy = hit.doc.cmdBy
+  }
   let state: any = null
   try { state = doc.state ? JSON.parse(doc.state) : null } catch { state = null }
   const entry: CacheEntry = { doc, state, lastFlush: now, dirty: false }
