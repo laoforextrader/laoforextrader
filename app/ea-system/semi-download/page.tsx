@@ -15,12 +15,15 @@ export const metadata: Metadata = {
 // than the other two. They are published from the EA repo in the same step as
 // the .ex5 (Tools/mk_publish.py), which is why the installer can hand a
 // customer the manual that matches the build they just installed.
-const DIST = "/ea/dist/semi/1.00"
+//  Bump this with every published build. It is a hand-kept pointer and it had
+//  been left at 1.00 since before 1.20 shipped, so the page was handing out a
+//  build four releases old while the installer served the current one.
+const DIST = "/ea/dist/semi/1.24"
 
 const FILES: DownloadFile[] = [
   {
     label: "TheRocketMegiSemi.ex5",
-    note: "ໄຟລ໌ EA ສຳລັບ MetaTrader 5 · 282 KB",
+    note: "ໄຟລ໌ EA ສຳລັບ MetaTrader 5 · 286 KB",
     href: `${DIST}/TheRocketMegiSemi.ex5`,
     ready: true,
   },
