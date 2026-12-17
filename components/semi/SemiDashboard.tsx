@@ -33,6 +33,10 @@ type Snapshot = {
 type Round = { id: number; side: string; opened: number; closed: number; depth: number; lots: number; pl: number; by: string }
 type Feed = {
   account: string; owner: string | null; online: boolean; ageSec: number | null
+  //  Seconds between this EA's heartbeats, as the server last told it. 3 while
+  //  somebody is watching, 120 or 900 once nobody is. How long a press may
+  //  honestly be expected to take is a function of this and nothing else.
+  beat?: number
   state: Snapshot | null; rounds: Round[]; pendingCmd: string | null
   series?: Sample[]
 }
@@ -352,7 +356,10 @@ export default function SemiDashboard({ account, email }: { account: string; ema
       const id = setTimeout(() => setPending(null), 900)
       return () => clearTimeout(id)
     }
-    if (pending.phase !== "done" && Date.now() - pending.at > 30_000) setPending(null)
+    //  Same reasoning as the wish watcher below: the spinner may not give up
+    //  sooner than the EA can answer.
+    const give = Math.max(30_000, (feed.beat ?? 3) * 1000 + 15_000)
+    if (pending.phase !== "done" && Date.now() - pending.at > give) setPending(null)
   }, [feed, pending])
 
   //  The quiet watcher, for every command. It clears itself when the EA
@@ -364,7 +371,13 @@ export default function SemiDashboard({ account, email }: { account: string; ema
     const ok = applied(wish, feed.state?.state ?? {}, feed.state?.sides ?? [])
     if (ok === true) { setWish(null); return }
     if (ok === null && !feed.pendingCmd) { setWish(null); return }
-    if (Date.now() - wish.at > 10_000) {
+    //  Wait out this EA's own rhythm, not a flat ten seconds. An EA on the
+    //  idle beat answers in up to two minutes and the queue now holds a mode
+    //  or a setting for half an hour, so giving up at ten seconds put the old
+    //  value back and cried failure over a command that was still on its way —
+    //  the mode "bouncing back" on a press that had in fact been taken.
+    const patience = Math.max(10_000, (feed.beat ?? 3) * 1000 + 15_000)
+    if (Date.now() - wish.at > patience) {
       setWish(null)
       setToast(t.noAnswer)
       setTimeout(() => setToast(null), 4000)

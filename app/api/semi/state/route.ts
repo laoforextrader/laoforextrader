@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server"
 import { getServerSession } from "next-auth"
 import { authOptions } from "@/lib/auth"
-import { loadForRead, markWatching, readSeries, watchedCommand, pendingCommand, emailOf } from "@/lib/semi/store"
+import { loadForRead, markWatching, readSeries, watchedCommand, pendingCommand, emailOf, beatSeconds } from "@/lib/semi/store"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -45,13 +45,24 @@ export async function GET(req: Request) {
     markWatching(account).catch(() => {})
   }
 
+  const beat = beatSeconds(entry)
   const last = entry.doc.lastSeen ? Date.parse(entry.doc.lastSeen) : 0
   const ageSec = last ? Math.round((Date.now() - last) / 1000) : null
 
   return NextResponse.json({
     account,
     owner: entry.doc.ownerName ?? null,
-    online: ageSec !== null && ageSec < 90,   // EA's slowest beat is 30s
+    //  Alive, judged against the beat this EA was actually told to keep.
+    //  The old flat 90s dated from when the slowest beat was 30s; once the
+    //  idle tiers arrived an EA calling in every 120s as instructed read as
+    //  OFFLINE for a quarter of its cycle — and the page disables every
+    //  control while it believes the EA is offline, so the owner watched the
+    //  buttons go dead and come back for no reason they could see.
+    //  Two missed beats plus a grace, and never less than three minutes.
+    online: ageSec !== null && ageSec < Math.max(beat * 2 + 30, 180),
+    //  So the page can wait as long as this EA's own rhythm deserves instead
+    //  of giving up on every command after ten seconds.
+    beat,
     ageSec,
     state: entry.state ?? null,
     rounds: (entry.doc.rounds ?? []).slice(-50).reverse(),

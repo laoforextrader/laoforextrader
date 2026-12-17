@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server"
-import { load, saveState, takeCommand, isWatched, watchedWithin, verifySignature, keyOf, type SemiRound } from "@/lib/semi/store"
+import { load, saveState, takeCommand, isWatched, beatSeconds, verifySignature, keyOf, type SemiRound } from "@/lib/semi/store"
 
-const DAY_MS = 24 * 60 * 60 * 1000
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -79,18 +78,9 @@ export async function POST(req: Request) {
     lot: cmd?.lot ?? 0,
     ackRound: saved.doc.ackRound ?? 0,
     watching: isWatched(saved),
-    //  The push rate, set here rather than in the EA: a build that decides
-    //  for itself can only be changed by reinstalling it.
-    //
-    //  Three tiers, measured on 2026-12-03: the EA channels were 22,691 of
-    //  22,691 function invocations a day, which is the whole bill. Almost all
-    //  of it came from accounts nobody was looking at.
-    //    3s   someone has the dashboard open right now
-    //    120s nobody now, but somebody did today - reopening the page then
-    //         comes alive in two minutes, which is as long as anyone should
-    //         wait for it
-    //    900s nobody has opened this account's dashboard in a day. Pushing
-    //         faster than this writes numbers no human will ever read.
-    every: isWatched(saved) ? 3 : (watchedWithin(saved, DAY_MS) ? 120 : 900),
+    //  The push rate. `beatSeconds` owns the tiers now, because the dashboard
+    //  has to judge "is this EA alive" against the same number and used to
+    //  carry its own stale copy of the answer.
+    every: beatSeconds(saved),
   })
 }

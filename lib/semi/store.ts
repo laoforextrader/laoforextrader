@@ -30,7 +30,19 @@ const FLUSH_MS = 15_000          // someone is watching
 const FLUSH_IDLE_MS = 300_000    // nobody is watching
 const WATCH_MS = 20_000          // how long one dashboard poll counts as "watching"
 const MAX_ROUNDS = 200           // closed rounds kept per account
-const CMD_TTL_MS = 60_000        // a queued command older than this is dropped
+//  A trade action must never fire late: the market it was pressed in is gone
+//  a minute later. A mode or a setting is idempotent and means the same thing
+//  whenever it lands — and it has to outlive the beat the EA is actually on.
+//  Since the idle tiers arrived (3s / 120s / 900s, below) a flat 60s dropped
+//  every command queued while the EA was asleep, before the EA ever asked for
+//  it: the press looked accepted and quietly did nothing.
+const CMD_TTL_MS = 60_000              // BUY, SELL, CLOSE, STOP
+const CMD_TTL_PATIENT_MS = 1_800_000   // 30 min: past the slowest beat
+const PATIENT_CMDS = new Set([
+  "MODE_MANUAL", "MODE_SEMI", "MODE_AUTO",
+  "SET_LOT", "SET_GRID", "SET_GUARD", "SET_NOTIFY", "RESET",
+])
+const DAY_MS = 24 * 60 * 60 * 1000
 
 // Equity/balance curve. The EA already sends both numbers on every heartbeat,
 // so the server samples them here instead of asking the EA for history it does
@@ -270,6 +282,26 @@ export function watchedWithin(e: CacheEntry, ms: number): boolean {
   return until > 0 && Date.now() - until < ms
 }
 
+/**
+ * How often this account's EA is told to call in, in seconds.
+ *
+ * The EA does not decide this; the heartbeat reply does, so a build already
+ * installed can be slowed down or sped up without reinstalling it. It lives
+ * here rather than in the EA route because everything else that reasons about
+ * the EA being alive has to agree with it — and for a while nothing did. The
+ * tiers arrived on 2026-12-03 (the EA channels were 22,691 of 22,691 function
+ * invocations a day, nearly all for accounts nobody was looking at) and the
+ * rest of the system went on assuming the old 30-second worst case.
+ *
+ *    3s   somebody has the dashboard open right now
+ *    120s nobody now, but somebody did today
+ *    900s nobody has opened this account's dashboard in a day
+ */
+export function beatSeconds(e: CacheEntry): number {
+  if (isWatched(e)) return 3
+  return watchedWithin(e, DAY_MS) ? 120 : 900
+}
+
 export async function markWatching(account: string): Promise<void> {
   const e = await load(account)
   if (!e) return
@@ -389,7 +421,8 @@ export function readSeries(e: CacheEntry): SemiSample[] {
 export function pendingCommand(e: CacheEntry): { id: number; cmd: string; lot: number } | null {
   if (!e.doc.cmd || !e.doc.cmdId) return null
   const at = e.doc.cmdAt ? Date.parse(e.doc.cmdAt) : 0
-  if (at && Date.now() - at > CMD_TTL_MS) return null
+  const ttl = PATIENT_CMDS.has(e.doc.cmd) ? CMD_TTL_PATIENT_MS : CMD_TTL_MS
+  if (at && Date.now() - at > ttl) return null
   return { id: e.doc.cmdId, cmd: e.doc.cmd, lot: e.doc.cmdLot ?? 0 }
 }
 
