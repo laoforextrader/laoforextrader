@@ -294,11 +294,22 @@ export function watchedWithin(e: CacheEntry, ms: number): boolean {
  * rest of the system went on assuming the old 30-second worst case.
  *
  *    3s   somebody has the dashboard open right now
- *    120s nobody now, but somebody did today
+ *    15s  somebody closed it within the last two hours
+ *    120s nobody for two hours, but somebody did today
  *    900s nobody has opened this account's dashboard in a day
+ *
+ *  The 15s tier is what makes reopening the page usable. Coming back to an
+ *  account is overwhelmingly something you do minutes after leaving it, and
+ *  on the 120s tier that reopen sat dead for up to two minutes before the EA
+ *  asked whether anything had changed. It costs almost nothing because an
+ *  account only passes through it for two hours after a real session — the
+ *  bill is made by accounts nobody ever opens, and those are untouched.
  */
+const WARM_MS = 2 * 60 * 60 * 1000
+
 export function beatSeconds(e: CacheEntry): number {
   if (isWatched(e)) return 3
+  if (watchedWithin(e, WARM_MS)) return 15
   return watchedWithin(e, DAY_MS) ? 120 : 900
 }
 
