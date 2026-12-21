@@ -172,6 +172,11 @@ export default function ChatWidget() {
     let stopped = false
 
     const poll = async () => {
+      //  A tab nobody is looking at is not waiting for a reply. This poll is
+      //  a database read every three seconds, so a chat left open in a
+      //  background tab was twelve hundred reads an hour for a screen that
+      //  was not on screen. It resumes the moment the tab comes back.
+      if (document.visibilityState !== "visible") return
       try {
         const after = lastAdminSeenRef.current
         const res = await fetch(
@@ -196,7 +201,15 @@ export default function ChatWidget() {
 
     poll()
     const iv = setInterval(poll, ADMIN_POLL_MS)
-    return () => { stopped = true; clearInterval(iv) }
+    //  Coming back to the tab should not wait out the interval: an admin
+    //  reply that landed while it was hidden is the first thing to show.
+    const onVis = () => { if (document.visibilityState === "visible") poll() }
+    document.addEventListener("visibilitychange", onVis)
+    return () => {
+      stopped = true
+      clearInterval(iv)
+      document.removeEventListener("visibilitychange", onVis)
+    }
   }, [open, adminEngaged, soundOn, ensureThreadId, bumpActivity])
 
   // Inactivity auto-close: while engaged with admin, tick every second. Show a

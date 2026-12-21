@@ -21,6 +21,8 @@ export async function GET(req: Request) {
   const url = new URL(req.url)
   const account = url.searchParams.get("acc")?.trim()
   const waiting = url.searchParams.get("w") === "1"
+  //  The page says so when it is polling from a tab nobody is looking at.
+  const background = url.searchParams.get("bg") === "1"
   if (!account) return NextResponse.json({ error: "missing acc" }, { status: 400 })
 
   //  loadForRead, not load: this instance may have cached the document hours
@@ -39,8 +41,18 @@ export async function GET(req: Request) {
   //  times a minute to keep a flag alive for twenty seconds, so it is
   //  refreshed on a timer instead. Fire and forget: a failed ping must
   //  not fail the read.
+  //
+  //  Not written at all for a hidden tab, and that is the point of `bg`.
+  //  The ping is what holds the EA on its 3-second beat, so a dashboard
+  //  left open in a background tab for a week held one there for a week:
+  //  the page kept polling (slowly, but it kept polling), every poll
+  //  renewed the flag, and the EA went on pushing twenty times a minute
+  //  for a screen nobody had looked at since Tuesday. A tab that is not
+  //  on screen is not watching, so the flag lapses, the EA falls to its
+  //  15-second tier, and returning to the tab picks the fast beat back up
+  //  within one of those.
   const now = Date.now()
-  if ((watchPinged.get(account) ?? 0) < now - 12_000) {
+  if (!background && (watchPinged.get(account) ?? 0) < now - 30_000) {
     watchPinged.set(account, now)
     markWatching(account).catch(() => {})
   }

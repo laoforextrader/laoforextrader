@@ -26,9 +26,21 @@ import { blindIndex, encryptPII, decryptPII } from "@/lib/pii"
 //  that is the only time anyone can see the difference; slow otherwise, and
 //  "otherwise" is nearly all of the time. At 15s with twenty contest EAs
 //  pushing every 30s this was a write every push, around the clock.
-const FLUSH_MS = 15_000          // someone is watching
+//  45s, not 15s: the dashboard never reads these flushes anyway. It is
+//  answered from this instance's cache, so the only thing a flush buys is
+//  durability across instances — and the online grace is 180s, four times
+//  the interval. Three Sanity writes a minute per watched account became
+//  one, which on the Sanity quota is the difference between a bill and no
+//  bill (the project crossed 80% of its 250k monthly API requests on the
+//  21st of the month, and this path was most of it).
+const FLUSH_MS = 45_000          // someone is watching
 const FLUSH_IDLE_MS = 300_000    // nobody is watching
-const WATCH_MS = 20_000          // how long one dashboard poll counts as "watching"
+//  How long one dashboard poll counts as "watching". It is the leash on the
+//  3-second beat, so it is also what a forgotten background tab holds open:
+//  it must be long enough that a visible page never lets it lapse between
+//  polls, and nothing more. The hidden-tab case is handled where the ping is
+//  written (see /api/semi/state) rather than by keeping this short.
+const WATCH_MS = 60_000
 const MAX_ROUNDS = 200           // closed rounds kept per account
 //  A trade action must never fire late: the market it was pressed in is gone
 //  a minute later. A mode or a setting is idempotent and means the same thing
@@ -183,9 +195,11 @@ export async function load(account: string): Promise<CacheEntry | null> {
 const refetched: Map<string, number> =
   (globalThis as any).__semiRefetched ?? ((globalThis as any).__semiRefetched = new Map())
 //  Older than this and the cached snapshot is behind whatever the EA has been
-//  pushing: its fastest beat is 3s and the flush below runs every 15s, so a
-//  watched account is never legitimately this quiet.
-const STALE_MS = 45_000
+//  pushing: its fastest beat is 3s and the flush below runs every 45s, so a
+//  watched account is never legitimately this quiet. It tracks FLUSH_MS with
+//  room to spare — set it under the flush interval and every poll that lands
+//  on a quiet instance pays for a re-read that finds nothing new.
+const STALE_MS = 90_000
 //  One re-read per account per instance in this window, no matter how often
 //  the dashboard polls. An account whose EA really is off gets a read every
 //  15s from the one browser watching it, which is also how it notices the EA

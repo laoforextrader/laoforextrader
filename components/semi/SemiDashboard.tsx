@@ -269,7 +269,13 @@ export default function SemiDashboard({ account, email }: { account: string; ema
       //  a round trip to the database. Only worth it while we are actually
       //  waiting for the EA to pick something up.
       const w = waiting.current ? "&w=1" : ""
-      const r = await fetch(`/api/semi/state?acc=${encodeURIComponent(account)}${w}`, { cache: "no-store" })
+      //  `bg=1` says this tab is not on screen, which stops the server
+      //  counting the poll as somebody watching. A tab left open behind
+      //  another window used to hold the EA on its 3-second beat for as
+      //  long as the tab existed; now the beat drops on its own and comes
+      //  back when the tab does.
+      const bg = document.visibilityState !== "visible" ? "&bg=1" : ""
+      const r = await fetch(`/api/semi/state?acc=${encodeURIComponent(account)}${w}${bg}`, { cache: "no-store" })
       if (r.status === 401) setAuthLost(true)
       else if (r.ok) {
         setAuthLost(false)
