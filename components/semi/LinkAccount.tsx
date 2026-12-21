@@ -2,15 +2,16 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
-import { DICT, LANGS, LANG_LABEL, pickLang, type Lang } from "@/lib/semi/i18n"
+import { useLang } from "@/components/i18n/LangProvider"
+import { DICT } from "@/lib/semi/i18n"
 
 // The only screen where the dashboard key is typed. After this the EA proves
 // itself with a signature and the key never travels again.
 export default function LinkAccount() {
-  const [lang, setLang] = useState<Lang>(() => {
-    if (typeof window === "undefined") return "en"
-    try { return pickLang(localStorage.getItem("semi.lang")) } catch { return "en" }
-  })
+  //  One language for the whole site, held by LangProvider. This screen used
+  //  to keep its own copy in localStorage, which is why pressing the flag in
+  //  the Navbar left it in the old language until the page was reloaded.
+  const { lang } = useLang()
   const [account, setAccount] = useState("")
   const [key, setKey] = useState("")
   //  Default on: this is the owner's own phone in almost every case, and the
@@ -46,15 +47,6 @@ export default function LinkAccount() {
 
   return (
     <div className="mx-auto flex max-w-[440px] flex-col gap-3 px-4 py-8">
-      <div className="flex justify-end gap-0.5 rounded-bk border border-bk-line bg-bk-sunken p-0.5 self-end">
-        {LANGS.map(l => (
-          <button key={l} onClick={() => { setLang(l); try { localStorage.setItem("semi.lang", l) } catch {} }}
-            className={`rounded-bk px-2.5 py-1 text-[12px] font-bold ${lang === l ? "bg-accent text-white" : "text-bk-muted"}`}>
-            {LANG_LABEL[l]}
-          </button>
-        ))}
-      </div>
-
       <form onSubmit={submit} className="overflow-hidden rounded-bk border border-bk-line bg-bk-surface">
         <div className="h-[3px] bg-gradient-to-r from-ok to-accent" />
         <div className="flex flex-col gap-3 p-4">

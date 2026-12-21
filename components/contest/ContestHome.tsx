@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react"
 import Link from "next/link"
-import { DICT, LANGS, LANG_LABEL, loc, pickLang, shortDay, shortDayTime, type Lang } from "@/lib/contest/i18n"
+import { useLang } from "@/components/i18n/LangProvider"
+import { DICT, loc, shortDay, shortDayTime } from "@/lib/contest/i18n"
 import type { BoardRow, Contest } from "@/lib/contest/store"
 import { Medal, Clock, Users, Chart, Gift, Info, Arrow, External, CandleBand } from "@/components/contest/icons"
 import Sponsors from "@/components/contest/Sponsors"
@@ -78,13 +79,10 @@ export default function ContestHome({
   /** The site's own CTA cards, rendered on the server and passed through. */
   children?: React.ReactNode
 }) {
-  // Same reason as the countdown: localStorage does not exist on the server,
-  // so reading it during the first render makes every string on the page
-  // differ for anyone who had picked EN or ไทย. Pick it up right after mount.
-  const [lang, setLang] = useState<Lang>("lo")
-  useEffect(() => {
-    try { setLang(pickLang(localStorage.getItem("semi.lang"))) } catch {}
-  }, [])
+  //  One language for the whole site, held by LangProvider. This screen used
+  //  to keep its own copy in localStorage, which is why pressing the flag in
+  //  the Navbar left it in the old language until the page was reloaded.
+  const { lang } = useLang()
   const [board, setBoard] = useState(rows)
   const t = DICT[lang]
 
@@ -239,14 +237,6 @@ export default function ContestHome({
                 }`} />
                 {contest.title}{done ? ` · ${t.roundClosed}` : ""}
               </span>
-              <div className="flex shrink-0 gap-0.5 rounded-bk border border-bk-line bg-bk-sunken p-0.5">
-                {LANGS.map(l => (
-                  <button key={l} onClick={() => { setLang(l); try { localStorage.setItem("semi.lang", l) } catch {} }}
-                    className={`rounded-bk px-2 py-1 text-[11px] font-bold ${lang === l ? "bg-accent text-white" : "text-bk-muted"}`}>
-                    {LANG_LABEL[l]}
-                  </button>
-                ))}
-              </div>
             </div>
 
             <h1 className="mt-3 text-[27px] font-bold leading-[1.3] tracking-[-0.01em] md:text-[40px] md:leading-[1.22]">

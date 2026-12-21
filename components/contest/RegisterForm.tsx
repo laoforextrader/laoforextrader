@@ -1,9 +1,10 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState } from "react"
 import Link from "next/link"
+import { useLang } from "@/components/i18n/LangProvider"
 import { signIn } from "next-auth/react"
-import { DICT, LANGS, LANG_LABEL, loc, fill, pickLang, shortDay, shortDayTime, type Lang } from "@/lib/contest/i18n"
+import { DICT, loc, fill, shortDay, shortDayTime } from "@/lib/contest/i18n"
 import { Dot, Ban, Shield, Arrow, External } from "@/components/contest/icons"
 import type { ContestRule, LocaleText } from "@/lib/contest/store"
 import { waNumber, waLooksValid } from "@/lib/contest/phone"
@@ -57,10 +58,10 @@ export default function RegisterForm({
   // Read after mount, never during the first render: localStorage does not
   // exist on the server, so a stored EN/ไทย choice would make every string
   // differ and cost the page its hydration (see ContestHome).
-  const [lang, setLang] = useState<Lang>("lo")
-  useEffect(() => {
-    try { setLang(pickLang(localStorage.getItem("semi.lang"))) } catch {}
-  }, [])
+  //  One language for the whole site, held by LangProvider. This screen used
+  //  to keep its own copy in localStorage, which is why pressing the flag in
+  //  the Navbar left it in the old language until the page was reloaded.
+  const { lang } = useLang()
   const t = DICT[lang]
 
   //  Round text can ask for the round's own dates instead of repeating them:
@@ -135,21 +136,9 @@ export default function RegisterForm({
     }
   }
 
-  const Lang = (
-    <div className="flex gap-0.5 self-end rounded-bk border border-bk-line bg-bk-sunken p-0.5">
-      {LANGS.map(l => (
-        <button key={l} onClick={() => { setLang(l); try { localStorage.setItem("semi.lang", l) } catch {} }}
-          className={`rounded-bk px-2 py-1 text-[11.5px] font-bold ${lang === l ? "bg-accent text-white" : "text-bk-muted"}`}>
-          {LANG_LABEL[l]}
-        </button>
-      ))}
-    </div>
-  )
-
   if (done) {
     return (
       <div className="mx-auto flex max-w-[440px] sm:max-w-[620px] flex-col gap-3 px-4 py-8">
-        {Lang}
         <div className="overflow-hidden rounded-bk border border-bk-line bg-bk-surface">
           <div className="h-[3px] bg-gradient-to-r from-ok to-accent" />
           <div className="flex flex-col gap-3 p-4">
@@ -193,7 +182,6 @@ export default function RegisterForm({
 
   return (
     <div className="mx-auto flex max-w-[440px] sm:max-w-[620px] flex-col gap-3 px-4 py-8">
-      {Lang}
       <form onSubmit={submit} className="overflow-hidden rounded-bk border border-bk-line bg-bk-surface">
         <div className="h-[3px] bg-gradient-to-r from-ok to-accent" />
         <div className="flex flex-col gap-3 p-4">

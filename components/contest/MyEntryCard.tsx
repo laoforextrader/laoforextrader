@@ -2,8 +2,9 @@
 
 import { useState, useEffect } from "react"
 import Link from "next/link"
+import { useLang } from "@/components/i18n/LangProvider"
 import { signIn } from "next-auth/react"
-import { DICT, LANGS, LANG_LABEL, LAO_SHIFT_MS, LAO_TZ, pickLang, type Lang } from "@/lib/contest/i18n"
+import { DICT, LAO_SHIFT_MS, LAO_TZ } from "@/lib/contest/i18n"
 import { Arrow } from "@/components/contest/icons"
 
 // One card: the code, where the entry stands, and the way to the installer.
@@ -25,15 +26,15 @@ export default function MyEntryCard({
   // Read after mount, never during the first render: localStorage does not
   // exist on the server, so a stored EN/ไทย choice would make every string
   // differ and cost the page its hydration (see ContestHome).
-  const [lang, setLang] = useState<Lang>("lo")
+  //  One language for the whole site, held by LangProvider. This screen used
+  //  to keep its own copy in localStorage, which is why pressing the flag in
+  //  the Navbar left it in the old language until the page was reloaded.
+  const { lang } = useLang()
   // `mounted` gates the one value only the reader's machine can produce: a
   // timestamp in their own timezone. Rendering it on the server too would
   // cost the page its hydration, and with it the dark class on <html>.
   const [mounted, setMounted] = useState(false)
-  useEffect(() => {
-    setMounted(true)
-    try { setLang(pickLang(localStorage.getItem("semi.lang"))) } catch {}
-  }, [])
+  useEffect(() => { setMounted(true) }, [])
   const t = DICT[lang]
   const [copied, setCopied] = useState(false)
 
@@ -46,15 +47,6 @@ export default function MyEntryCard({
 
   return (
     <div className="mx-auto flex max-w-[440px] sm:max-w-[520px] flex-col gap-3 px-4 py-8">
-      <div className="flex gap-0.5 self-end rounded-bk border border-bk-line bg-bk-sunken p-0.5">
-        {LANGS.map(l => (
-          <button key={l} onClick={() => { setLang(l); try { localStorage.setItem("semi.lang", l) } catch {} }}
-            className={`rounded-bk px-2 py-1 text-[11.5px] font-bold ${lang === l ? "bg-accent text-white" : "text-bk-muted"}`}>
-            {LANG_LABEL[l]}
-          </button>
-        ))}
-      </div>
-
       <div className="overflow-hidden rounded-bk border border-bk-line bg-bk-surface">
         <div className="h-[3px] bg-gradient-to-r from-ok to-accent" />
         <div className="flex flex-col gap-3 p-4">

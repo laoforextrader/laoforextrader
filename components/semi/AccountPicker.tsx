@@ -2,7 +2,8 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
-import { DICT, LANGS, LANG_LABEL, pickLang, type Lang } from "@/lib/semi/i18n"
+import { useLang } from "@/components/i18n/LangProvider"
+import { DICT } from "@/lib/semi/i18n"
 
 // Shown when the signed-in user owns accounts but this browser is not
 // unlocked for any of them.
@@ -21,10 +22,10 @@ export default function AccountPicker({
   /** True when we have just come back from a successful link. */
   justLinked: boolean
 }) {
-  const [lang] = useState<Lang>(() => {
-    if (typeof window === "undefined") return "en"
-    try { return pickLang(localStorage.getItem("semi.lang")) } catch { return "en" }
-  })
+  //  One language for the whole site, held by LangProvider. This screen used
+  //  to keep its own copy in localStorage, which is why pressing the flag in
+  //  the Navbar left it in the old language until the page was reloaded.
+  const { lang } = useLang()
   const [account, setAccount] = useState(accounts[0]?.account ?? "")
   //  A second trading account on the same Google sign-in is normal — the
   //  list used to be the only way in, so an account that was not already

@@ -1,8 +1,9 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState } from "react"
 import Link from "next/link"
-import { DICT, LANGS, LANG_LABEL, pickLang, type Lang } from "@/lib/contest/i18n"
+import { useLang } from "@/components/i18n/LangProvider"
+import { DICT } from "@/lib/contest/i18n"
 import { Alert, Copy, Check, Arrow } from "@/components/contest/icons"
 
 // How to get the contest EA running.
@@ -57,10 +58,10 @@ export default function InstallGuide({
   // Read after mount, never during the first render: localStorage does not
   // exist on the server, so a stored EN/ไทย choice would make every string
   // differ and cost the page its hydration (see ContestHome).
-  const [lang, setLang] = useState<Lang>("lo")
-  useEffect(() => {
-    try { setLang(pickLang(localStorage.getItem("semi.lang"))) } catch {}
-  }, [])
+  //  One language for the whole site, held by LangProvider. This screen used
+  //  to keep its own copy in localStorage, which is why pressing the flag in
+  //  the Navbar left it in the old language until the page was reloaded.
+  const { lang } = useLang()
   const t = DICT[lang]
 
   //  TLS 1.2 is asked for in the command itself, not just inside the
@@ -80,14 +81,6 @@ export default function InstallGuide({
           <span className="h-[7px] w-[7px] rounded-full bg-ok shadow-[0_0_0_3px_rgba(46,203,148,0.16)]" />
           {t.afterApproval}
         </span>
-        <div className="flex shrink-0 gap-0.5 rounded-bk border border-bk-line bg-bk-sunken p-0.5">
-          {LANGS.map(l => (
-            <button key={l} onClick={() => { setLang(l); try { localStorage.setItem("semi.lang", l) } catch {} }}
-              className={`rounded-bk px-2 py-1 text-[11px] font-bold ${lang === l ? "bg-accent text-white" : "text-bk-muted"}`}>
-              {LANG_LABEL[l]}
-            </button>
-          ))}
-        </div>
       </div>
 
       <h1 className="mt-3 text-[24px] font-bold leading-[1.3] tracking-[-0.01em]">{t.installTitle}</h1>

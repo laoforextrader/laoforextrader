@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import { signIn } from "next-auth/react"
 import { useRouter } from "next/navigation"
-import { DICT, LANGS, LANG_LABEL, pickLang, type Dict, type Lang } from "@/lib/semi/i18n"
+import { useLang } from "@/components/i18n/LangProvider"
+import { DICT, type Dict } from "@/lib/semi/i18n"
 import EquityChart, { type Sample } from "./EquityChart"
 
 // The control panel. Polls /api/semi/state, which doubles as the "someone is
@@ -226,7 +227,10 @@ function SideCard({ d, t, busy, onSend }: {
   }
 
 export default function SemiDashboard({ account, email }: { account: string; email?: string | null }) {
-  const [lang, setLang] = useState<Lang>("en")
+  //  One language for the whole site, held by LangProvider. This screen used
+  //  to keep its own copy in localStorage, which is why pressing the flag in
+  //  the Navbar left it in the old language until the page was reloaded.
+  const { lang } = useLang()
   const [feed, setFeed] = useState<Feed | null>(null)
   // The sign-in can expire while this tab sits open. The poll is what finds
   // out (401), and until the user signs in again every control is dead — so
@@ -254,14 +258,6 @@ export default function SemiDashboard({ account, email }: { account: string; ema
   const t = DICT[lang]
   //  every control reads this, so the name stays `busy`
   const busy = pending !== null && pending.phase !== "done"
-
-  useEffect(() => {
-    try { setLang(pickLang(localStorage.getItem("semi.lang"))) } catch {}
-  }, [])
-  const chooseLang = (l: Lang) => {
-    setLang(l)
-    try { localStorage.setItem("semi.lang", l) } catch {}
-  }
 
   const poll = useCallback(async () => {
     try {
@@ -429,14 +425,6 @@ export default function SemiDashboard({ account, email }: { account: string; ema
           ))}
         </div>
         <div className="flex items-center gap-1.5">
-          <div className="flex gap-0.5 rounded-bk border border-bk-line bg-bk-sunken p-0.5">
-            {LANGS.map(l => (
-              <button key={l} onClick={() => chooseLang(l)}
-                className={`rounded-bk px-2.5 py-1 text-[12px] font-bold ${lang === l ? "bg-accent text-white" : "text-bk-muted"}`}>
-                {LANG_LABEL[l]}
-              </button>
-            ))}
-          </div>
           {/* Leaves the control panel, not the website: it drops the dashboard
               cookie and lands back on the key form, still signed in with Google. */}
           <button onClick={exitDashboard} title={t.exitNote}

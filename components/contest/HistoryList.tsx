@@ -1,8 +1,8 @@
 "use client"
 
-import { useEffect, useState } from "react"
 import Link from "next/link"
-import { DICT, LANGS, LANG_LABEL, loc, pickLang, shortDay, type Lang } from "@/lib/contest/i18n"
+import { useLang } from "@/components/i18n/LangProvider"
+import { DICT, loc, shortDay } from "@/lib/contest/i18n"
 import { Trophy, Medal, Chart, Users } from "@/components/contest/icons"
 import { ContestAvatar, resolveAvatar } from "@/components/contest/avatars"
 import Flag from "@/components/contest/Flag"
@@ -57,10 +57,10 @@ const signed0 = (v?: number) =>
 export default function HistoryList({ rounds }: { rounds: HistoryRound[] }) {
   // Read after mount, like every other page here: localStorage does not exist
   // on the server and a stored choice would cost the page its hydration.
-  const [lang, setLang] = useState<Lang>("lo")
-  useEffect(() => {
-    try { setLang(pickLang(localStorage.getItem("semi.lang"))) } catch {}
-  }, [])
+  //  One language for the whole site, held by LangProvider. This screen used
+  //  to keep its own copy in localStorage, which is why pressing the flag in
+  //  the Navbar left it in the old language until the page was reloaded.
+  const { lang } = useLang()
   const t = DICT[lang]
 
   return (
@@ -69,14 +69,6 @@ export default function HistoryList({ rounds }: { rounds: HistoryRound[] }) {
         <div>
           <h1 className="text-[24px] font-bold tracking-[-0.01em] md:text-[30px]">{t.historyTitle}</h1>
           <p className="mt-1.5 max-w-[56ch] text-[13.5px] leading-[1.7] text-bk-muted">{t.historyLede}</p>
-        </div>
-        <div className="flex shrink-0 gap-0.5 rounded-bk border border-bk-line bg-bk-sunken p-0.5">
-          {LANGS.map(l => (
-            <button key={l} onClick={() => { setLang(l); try { localStorage.setItem("semi.lang", l) } catch {} }}
-              className={`rounded-bk px-2 py-1 text-[11px] font-bold ${lang === l ? "bg-accent text-white" : "text-bk-muted"}`}>
-              {LANG_LABEL[l]}
-            </button>
-          ))}
         </div>
       </div>
 
