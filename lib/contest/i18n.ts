@@ -9,12 +9,6 @@
 // all say.
 
 export type Lang = "en" | "th" | "lo"
-export const LANGS: Lang[] = ["en", "th", "lo"]
-export const LANG_LABEL: Record<Lang, string> = { en: "EN", th: "ไทย", lo: "ລາວ" }
-
-export function pickLang(v: unknown): Lang {
-  return v === "th" || v === "lo" || v === "en" ? v : "lo"
-}
 
 /**
  * A short date that renders identically on the server and in the browser.

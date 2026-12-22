@@ -1,6 +1,10 @@
-// Three languages for the Semi dashboard. English is the default: the site
-// itself is Lao, but this screen is an instrument panel and its owner asked
-// for English to lead.
+// Three languages for the Semi dashboard, chosen by the one switcher in the
+// Navbar like every other page. This screen used to default to English and
+// carry a picker of its own, on the reasoning that an instrument panel reads
+// better in English; the owner retired that on 2026-12-22, because two
+// switchers on one page disagreed with each other and a reader who pressed
+// the flag in the Navbar watched the chrome change language while the panel
+// below it did not.
 //
 // Trading terms are NOT translated — Manual/Semi/Auto, Buy/Sell, Equity, Grid
 // and the rest stay in English in every language, because that is what the
@@ -9,8 +13,6 @@
 // language cannot accidentally translate one of them.
 
 export type Lang = "en" | "th" | "lo"
-export const LANGS: Lang[] = ["en", "th", "lo"]
-export const LANG_LABEL: Record<Lang, string> = { en: "EN", th: "ไทย", lo: "ລາວ" }
 
 const TERMS = {
   modes: ["Manual", "Semi", "Auto"] as const,
@@ -138,8 +140,4 @@ export const DICT: Record<Lang, Dict> = {
   en: { ...PROSE.en, ...TERMS },
   th: { ...PROSE.th, ...TERMS },
   lo: { ...PROSE.lo, ...TERMS },
-}
-
-export function pickLang(raw: string | null | undefined): Lang {
-  return raw === "th" || raw === "lo" ? raw : "en"
 }
