@@ -51,14 +51,28 @@ export function Navbar() {
     <nav className="sticky top-0 z-50 border-b border-line-2"
       style={{ background:"var(--surface-glass)", backdropFilter:"blur(12px)" }}>
       <div className="max-w-[1060px] mx-auto px-6 h-14 flex items-center justify-between gap-4">
-        <Link href="/" className="flex items-center gap-2 shrink-0">
+        {/* The tree is absolutely positioned, so it occupies no layout space and
+            was free to crowd whatever sat beside it — at 1280 and 1440 that
+            left 3px between its lowest branches and ໂບຣກເກີ, where the nav's
+            own items keep 24px apart. The width is reserved here, on the link,
+            and not on the box the tree is anchored to: `left-full` resolves
+            against that box's padding edge, so padding it simply carried the
+            tree along and put it back against the menu. */}
+        <Link
+          href="/"
+          className={`flex items-center gap-2 shrink-0 ${christmas ? "pr-[34px]" : ""}`}
+        >
           <span className="w-2.5 h-2.5 rounded-full bg-blue-500 animate-pulse-dot" />
-          {/* The tree stands behind the wordmark, anchored to the wordmark
-              itself and not to the row: centring on the row's box put it
-              under the dot and hanging out of a 56px bar. A tree with
-              branches, garlands and baubles has to be taller than 20px type
-              to read as a tree at all, so it is — and LFT, drawn after it and
-              on its own layer, stays the thing you see first. */}
+          {/* The tree stands at the wordmark's trailing edge, anchored to the
+              wordmark itself and not to the row: centring on the row's box
+              put it under the dot and hanging out of a 56px bar.
+
+              It sat further left at first, over the T. The letters did paint
+              on top — the tree is the earlier positioned box — but dark green
+              foliage behind a blue gradient on a navy bar has too little
+              contrast to read through, so the T was lost whatever the paint
+              order said. It now begins where the wordmark ends, tucked 2px
+              under it so it still reads as standing behind. */}
           <span className="relative inline-flex items-center">
             {/* Two layers on purpose. The centring translate has to live on a
                 box that is NOT animated: .lft-tree runs a sway keyframe, and
@@ -67,8 +81,8 @@ export function Navbar() {
                 its own size down and to the right, hanging out of the bar.
                 Outer box places it, inner box moves. */}
             {christmas && (
-              <span className="pointer-events-none absolute left-[66%] top-1/2 -translate-y-1/2 opacity-95">
-                <ChristmasTree size={42} />
+              <span className="pointer-events-none absolute left-full top-1/2 -ml-0.5 -translate-y-1/2 opacity-95">
+                <ChristmasTree size={38} />
               </span>
             )}
             <span className="relative font-sans font-extrabold text-[20px] tracking-tight"

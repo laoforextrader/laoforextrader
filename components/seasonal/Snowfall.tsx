@@ -139,7 +139,10 @@ export function Snowfall() {
       ]
 
       // Fewer flakes on a phone: same picture, a fraction of the fill cost.
-      const count = w < 640 ? 38 : w < 1100 ? 58 : 78
+      // Trimmed a further fifth at the owner's call: a six-armed crystal
+      // carries far more ink than the dot it replaced, so the count that
+      // looked right as dots read as a blizzard once they had arms.
+      const count = w < 640 ? 30 : w < 1100 ? 46 : 62
       flakes = Array.from({ length: count }, () => ({
         x: Math.random() * w,
         // Spread down the viewport, not stacked above it. Starting every
