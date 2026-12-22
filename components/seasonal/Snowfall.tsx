@@ -23,7 +23,70 @@ const DURATION_MS = 60_000
 const FADE_MS = 4_000
 const SESSION_KEY = "lft-snow-shown"
 
-interface Flake { x: number; y: number; r: number; vy: number; vx: number; drift: number; phase: number }
+interface Flake {
+  x: number; y: number; r: number
+  vy: number; vx: number; drift: number; phase: number
+  spin: number      // radians per second
+  angle: number
+  sprite: number    // which pre-drawn crystal
+}
+
+/**
+ * Draw one six-armed crystal into its own small canvas, once.
+ *
+ * Stroking six arms with side-branches for every flake on every frame is
+ * ninety path-heavy draws sixty times a second. Drawn once into an offscreen
+ * canvas and then blitted, each flake costs one textured copy — which is what
+ * makes real crystals affordable instead of the round dots they replace.
+ */
+function makeSprite(px: number, arms: number, branchiness: number): HTMLCanvasElement {
+  const pad = 2
+  const size = px * 2 + pad * 2
+  const c = document.createElement("canvas")
+  c.width = size
+  c.height = size
+  const g = c.getContext("2d")!
+  g.translate(size / 2, size / 2)
+  g.strokeStyle = "#FFFFFF"
+  g.lineCap = "round"
+  g.lineJoin = "round"
+  g.lineWidth = Math.max(0.9, px * 0.16)
+
+  for (let i = 0; i < arms; i++) {
+    g.save()
+    g.rotate((Math.PI * 2 * i) / arms)
+    // ແກນຫຼັກ
+    g.beginPath()
+    g.moveTo(0, 0)
+    g.lineTo(0, -px)
+    g.stroke()
+    // ກິ່ງຂ້າງ ສອງຄູ່
+    for (const [at, len] of [[0.42, 0.34], [0.72, 0.22]] as const) {
+      const y = -px * at
+      const l = px * len * branchiness
+      g.beginPath()
+      g.moveTo(0, y)
+      g.lineTo(-l * 0.72, y - l * 0.72)
+      g.moveTo(0, y)
+      g.lineTo(l * 0.72, y - l * 0.72)
+      g.stroke()
+    }
+    // ປາຍແກນ ເປັນແງ່ງນ້ອຍ
+    g.beginPath()
+    g.moveTo(0, -px)
+    g.lineTo(-px * 0.16, -px * 0.84)
+    g.moveTo(0, -px)
+    g.lineTo(px * 0.16, -px * 0.84)
+    g.stroke()
+    g.restore()
+  }
+  // ແກນກາງ
+  g.beginPath()
+  g.arc(0, 0, Math.max(0.8, px * 0.13), 0, Math.PI * 2)
+  g.fillStyle = "#FFFFFF"
+  g.fill()
+  return c
+}
 
 export function Snowfall() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
@@ -51,6 +114,7 @@ export function Snowfall() {
 
     let w = 0, h = 0, dpr = 1
     let flakes: Flake[] = []
+    let sprites: HTMLCanvasElement[] = []
     let raf = 0
     let stopped = false
     const started = performance.now()
@@ -65,8 +129,17 @@ export function Snowfall() {
       canvas.style.height = `${h}px`
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
 
+      // Three crystals at the size they will actually be shown, so the blit
+      // is 1:1 and the arms stay crisp. Rebuilt on resize because dpr can
+      // change when a window moves between screens.
+      sprites = [
+        makeSprite(Math.round(7 * dpr), 6, 1.0),
+        makeSprite(Math.round(10 * dpr), 6, 0.85),
+        makeSprite(Math.round(13 * dpr), 6, 1.1),
+      ]
+
       // Fewer flakes on a phone: same picture, a fraction of the fill cost.
-      const count = w < 640 ? 45 : w < 1100 ? 70 : 95
+      const count = w < 640 ? 38 : w < 1100 ? 58 : 78
       flakes = Array.from({ length: count }, () => ({
         x: Math.random() * w,
         // Spread down the viewport, not stacked above it. Starting every
@@ -74,11 +147,14 @@ export function Snowfall() {
         // arrive — a sixth of the whole minute spent on a nearly empty
         // screen. The reader should walk in on snow already falling.
         y: Math.random() * (h + h * 0.25) - h * 0.25,
-        r: 1 + Math.random() * 2.6,
-        vy: 18 + Math.random() * 42,
+        r: 0.45 + Math.random() * 0.75,          // scale applied to the sprite
+        vy: 16 + Math.random() * 38,
         vx: -6 + Math.random() * 12,
         drift: 10 + Math.random() * 22,
         phase: Math.random() * Math.PI * 2,
+        spin: (Math.random() - 0.5) * 1.1,
+        angle: Math.random() * Math.PI * 2,
+        sprite: Math.floor(Math.random() * 3),
       }))
     }
 
@@ -99,22 +175,30 @@ export function Snowfall() {
       const alpha = left < FADE_MS ? left / FADE_MS : 1
 
       ctx.clearRect(0, 0, w, h)
-      ctx.globalAlpha = alpha
-      ctx.fillStyle = "#FFFFFF"
-      ctx.shadowColor = "rgba(148,180,220,0.55)"
-      ctx.shadowBlur = 2
 
       for (const f of flakes) {
         f.phase += dt * 1.6
+        f.angle += f.spin * dt
         f.y += f.vy * dt
         f.x += (f.vx + Math.sin(f.phase) * f.drift) * dt
-        if (f.y - f.r > h) { f.y = -f.r * 2; f.x = Math.random() * w }
-        if (f.x < -10) f.x = w + 10
-        else if (f.x > w + 10) f.x = -10
-        ctx.beginPath()
-        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2)
-        ctx.fill()
+
+        const sprite = sprites[f.sprite]
+        const half = (sprite.width / dpr) * f.r * 0.5
+
+        if (f.y - half > h) { f.y = -half * 2; f.x = Math.random() * w }
+        if (f.x < -half * 2) f.x = w + half
+        else if (f.x > w + half * 2) f.x = -half
+
+        // Far flakes are smaller AND fainter, which is what reads as depth.
+        ctx.globalAlpha = alpha * (0.45 + f.r * 0.5)
+        ctx.save()
+        ctx.translate(f.x, f.y)
+        ctx.rotate(f.angle)
+        const side = (sprite.width / dpr) * f.r
+        ctx.drawImage(sprite, -side / 2, -side / 2, side, side)
+        ctx.restore()
       }
+      ctx.globalAlpha = 1
 
       raf = requestAnimationFrame(frame)
     }

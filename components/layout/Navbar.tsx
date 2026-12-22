@@ -52,10 +52,28 @@ export function Navbar() {
       style={{ background:"var(--surface-glass)", backdropFilter:"blur(12px)" }}>
       <div className="max-w-[1060px] mx-auto px-6 h-14 flex items-center justify-between gap-4">
         <Link href="/" className="flex items-center gap-2 shrink-0">
-          {christmas && <ChristmasTree className="-ml-0.5" />}
           <span className="w-2.5 h-2.5 rounded-full bg-blue-500 animate-pulse-dot" />
-          <span className="font-sans font-extrabold text-[20px] tracking-tight"
-            style={{ background:"linear-gradient(135deg,#2563EB,#4F46E5)", WebkitBackgroundClip:"text", WebkitTextFillColor:"transparent" }}>LFT</span>
+          {/* The tree stands behind the wordmark, anchored to the wordmark
+              itself and not to the row: centring on the row's box put it
+              under the dot and hanging out of a 56px bar. A tree with
+              branches, garlands and baubles has to be taller than 20px type
+              to read as a tree at all, so it is — and LFT, drawn after it and
+              on its own layer, stays the thing you see first. */}
+          <span className="relative inline-flex items-center">
+            {/* Two layers on purpose. The centring translate has to live on a
+                box that is NOT animated: .lft-tree runs a sway keyframe, and
+                a keyframe that sets `transform` overrides the -translate-x/y
+                utilities outright — which is why the tree first appeared half
+                its own size down and to the right, hanging out of the bar.
+                Outer box places it, inner box moves. */}
+            {christmas && (
+              <span className="pointer-events-none absolute left-[66%] top-1/2 -translate-y-1/2 opacity-95">
+                <ChristmasTree size={42} />
+              </span>
+            )}
+            <span className="relative font-sans font-extrabold text-[20px] tracking-tight"
+              style={{ background:"linear-gradient(135deg,#2563EB,#4F46E5)", WebkitBackgroundClip:"text", WebkitTextFillColor:"transparent" }}>LFT</span>
+          </span>
         </Link>
         <ul className="hidden lg:flex items-center gap-3">
           {NAV.map(item => (

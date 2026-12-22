@@ -563,39 +563,81 @@ html.dark:not(:has([data-force-light])) img:not([data-no-dim]) { filter: brightn
 @media (max-width: 640px) { .hide-sm { display: none; } }
 
 /* ── ການຕົກແຕ່ງເທດສະການ (components/seasonal) ──────────────────────────
-   ຕົ້ນຄຣິສມາສຂ້າງໂລໂກ້ໃນ navbar. ເຄື່ອນໄຫວດ້ວຍ CSS ລ້ວນ ບໍ່ມີ timer ໃນ JS.
-   ຜູ້ອ່ານທີ່ຂໍໃຫ້ຫຼຸດການເຄື່ອນໄຫວ ຈະເຫັນຕົ້ນໄມ້ຢູ່ນິ້ງ. */
+   ຕົ້ນຄຣິສມາສທີ່ຢືນຢູ່ຫຼັງຄຳວ່າ LFT ໃນ navbar.
+   ທຸກຢ່າງເຄື່ອນໄຫວດ້ວຍ CSS ລ້ວນ ບໍ່ມີ timer ໃນ JS ແລະ ຢຸດໝົດ
+   ເມື່ອຜູ້ອ່ານຕັ້ງ prefers-reduced-motion. */
 .lft-tree {
-  animation: lft-tree-in 600ms ease-out both;
-  transform-origin: 50% 90%;
+  display: inline-flex;
+  flex-shrink: 0;
+  animation: lft-tree-in 700ms cubic-bezier(.2,.8,.3,1) both,
+             lft-sway 6s ease-in-out 700ms infinite;
+  transform-origin: 50% 95%;
 }
-.lft-tree svg { display: block; }
+.lft-tree svg { display: block; overflow: visible; }
 
 @keyframes lft-tree-in {
-  from { opacity: 0; transform: scale(0.6) translateY(3px); }
-  to   { opacity: 1; transform: scale(1)   translateY(0);   }
+  from { opacity: 0; transform: scale(0.72) translateY(4px); }
+  to   { opacity: 1; transform: scale(1)    translateY(0);   }
 }
 
+/* ແກວ່ງເບົາໆ ຄືກິ່ງຕ້ອງລົມ */
+@keyframes lft-sway {
+  0%, 100% { transform: rotate(-1.2deg); }
+  50%      { transform: rotate(1.2deg);  }
+}
+
+/* ດາວເທິງຍອດ: ໝຸນຊ້າໆ ພ້ອມກັບສະຫວ່າງຂຶ້ນລົງ */
 .lft-tree-star {
-  animation: lft-twinkle 2.4s ease-in-out infinite;
-  transform-origin: 10px 4.5px;
+  animation: lft-twinkle 3s ease-in-out infinite;
+  transform-origin: 60px 24px;
 }
 @keyframes lft-twinkle {
-  0%, 100% { opacity: 1;    transform: scale(1);    }
-  50%      { opacity: 0.55; transform: scale(0.82); }
+  0%, 100% { opacity: 1;    transform: scale(1)    rotate(0deg);   }
+  50%      { opacity: 0.72; transform: scale(0.88) rotate(-7deg);  }
 }
 
-.lft-bauble { animation: lft-bauble-blink 2.8s ease-in-out infinite; }
-.lft-bauble-2 { animation-delay: 0.7s; }
-.lft-bauble-3 { animation-delay: 1.4s; }
-.lft-bauble-4 { animation-delay: 2.1s; }
+/* ລູກບານຕິດດັບສະຫຼັບກັນ */
+.lft-bauble { animation: lft-bauble-blink 2.6s ease-in-out infinite; }
+.lft-bauble-2 { animation-delay: 0.55s; }
+.lft-bauble-3 { animation-delay: 1.1s;  }
+.lft-bauble-4 { animation-delay: 1.65s; }
 @keyframes lft-bauble-blink {
-  0%, 100% { opacity: 1;   }
-  50%      { opacity: 0.3; }
+  0%, 100% { opacity: 1;    }
+  50%      { opacity: 0.45; }
+}
+
+/* ໄຟເສັ້ນຄຳ: ຈຸດແລ່ນໄປຕາມພວງມາໄລ */
+.lft-garland {
+  animation: lft-garland-run 2.2s linear infinite;
+}
+.lft-garland-2 { animation-duration: 2.9s; }
+@keyframes lft-garland-run {
+  from { stroke-dashoffset: 0;  }
+  to   { stroke-dashoffset: -11; }
+}
+
+/* ດາວນ້ອຍລະຍິບຢູ່ເທິງກິ່ງ */
+.lft-spark { animation: lft-spark-pop 2.4s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 50%; }
+.lft-spark-2 { animation-delay: 0.8s; }
+.lft-spark-3 { animation-delay: 1.6s; }
+@keyframes lft-spark-pop {
+  0%, 100% { opacity: 0.25; transform: scale(0.7); }
+  50%      { opacity: 1;    transform: scale(1.15); }
+}
+
+/* ໂບແດງ ຂະຍັບນ້ອຍໜຶ່ງ */
+.lft-bow { animation: lft-bow-tilt 5s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 50%; }
+.lft-bow-2 { animation-delay: 1.3s; }
+@keyframes lft-bow-tilt {
+  0%, 100% { transform: rotate(-5deg); }
+  50%      { transform: rotate(5deg);  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .lft-tree,
   .lft-tree-star,
-  .lft-bauble { animation: none !important; }
+  .lft-bauble,
+  .lft-garland,
+  .lft-spark,
+  .lft-bow { animation: none !important; }
 }
