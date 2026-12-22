@@ -18,6 +18,7 @@ export interface Strings {
   nav: {
     broker: string; ea: string; signal: string; lessons: string
     education: string; quizzes: string; news: string; analysis: string; tools: string
+    contest: string
     search: string; menu: string; language: string
   }
   auth: {
@@ -54,6 +55,7 @@ const lo: Strings = {
   nav: {
     broker: "ໂບຣກເກີ", ea: "EA System", signal: "Signal", lessons: "ບົດຮຽນ",
     education: "ການສຶກສາ", quizzes: "Quizzes", news: "ຂ່າວ", analysis: "ວິເຄາະ", tools: "ເຄື່ອງມື",
+    contest: "ການແຂ່ງຂັນ",
     search: "ຄົ້ນຫາ", menu: "ເມນູ", language: "ພາສາ",
   },
   auth: {
@@ -102,6 +104,7 @@ const th: Strings = {
   nav: {
     broker: "โบรกเกอร์", ea: "EA System", signal: "Signal", lessons: "บทเรียน",
     education: "การศึกษา", quizzes: "Quizzes", news: "ข่าว", analysis: "วิเคราะห์", tools: "เครื่องมือ",
+    contest: "การแข่งขัน",
     search: "ค้นหา", menu: "เมนู", language: "ภาษา",
   },
   auth: {
@@ -150,6 +153,7 @@ const en: Strings = {
   nav: {
     broker: "Brokers", ea: "EA System", signal: "Signal", lessons: "Lessons",
     education: "Education", quizzes: "Quizzes", news: "News", analysis: "Analysis", tools: "Tools",
+    contest: "Contest",
     search: "Search", menu: "Menu", language: "Language",
   },
   auth: {

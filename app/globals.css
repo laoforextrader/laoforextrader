@@ -561,3 +561,41 @@ html.dark:not(:has([data-force-light])) img:not([data-no-dim]) { filter: brightn
     its own there and the label returns when there is space for it. */
 .hide-sm { display: inline; }
 @media (max-width: 640px) { .hide-sm { display: none; } }
+
+/* ── ການຕົກແຕ່ງເທດສະການ (components/seasonal) ──────────────────────────
+   ຕົ້ນຄຣິສມາສຂ້າງໂລໂກ້ໃນ navbar. ເຄື່ອນໄຫວດ້ວຍ CSS ລ້ວນ ບໍ່ມີ timer ໃນ JS.
+   ຜູ້ອ່ານທີ່ຂໍໃຫ້ຫຼຸດການເຄື່ອນໄຫວ ຈະເຫັນຕົ້ນໄມ້ຢູ່ນິ້ງ. */
+.lft-tree {
+  animation: lft-tree-in 600ms ease-out both;
+  transform-origin: 50% 90%;
+}
+.lft-tree svg { display: block; }
+
+@keyframes lft-tree-in {
+  from { opacity: 0; transform: scale(0.6) translateY(3px); }
+  to   { opacity: 1; transform: scale(1)   translateY(0);   }
+}
+
+.lft-tree-star {
+  animation: lft-twinkle 2.4s ease-in-out infinite;
+  transform-origin: 10px 4.5px;
+}
+@keyframes lft-twinkle {
+  0%, 100% { opacity: 1;    transform: scale(1);    }
+  50%      { opacity: 0.55; transform: scale(0.82); }
+}
+
+.lft-bauble { animation: lft-bauble-blink 2.8s ease-in-out infinite; }
+.lft-bauble-2 { animation-delay: 0.7s; }
+.lft-bauble-3 { animation-delay: 1.4s; }
+.lft-bauble-4 { animation-delay: 2.1s; }
+@keyframes lft-bauble-blink {
+  0%, 100% { opacity: 1;   }
+  50%      { opacity: 0.3; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lft-tree,
+  .lft-tree-star,
+  .lft-bauble { animation: none !important; }
+}

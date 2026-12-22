@@ -1,6 +1,8 @@
 "use client"
 import Link from "next/link"
 import { useState } from "react"
+import { ChristmasTree } from "@/components/seasonal/ChristmasTree"
+import { useChristmasSeason } from "@/components/seasonal/useSeason"
 import { useRouter } from "next/navigation"
 import { useSession, signOut } from "next-auth/react"
 import { Menu, X, Search } from "lucide-react"
@@ -23,10 +25,12 @@ const NAV: { key: keyof Strings["nav"]; href: string }[] = [
   { key: "news",      href: "/news" },
   { key: "analysis",  href: "/analysis" },
   { key: "tools",     href: "/tools" },
+  { key: "contest",   href: "/contest" },
 ]
 
 export function Navbar() {
   const [open, setOpen] = useState(false)
+  const christmas = useChristmasSeason()
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false)
   const [mobileQ, setMobileQ] = useState("")
   const { data: session } = useSession()
@@ -48,6 +52,7 @@ export function Navbar() {
       style={{ background:"var(--surface-glass)", backdropFilter:"blur(12px)" }}>
       <div className="max-w-[1060px] mx-auto px-6 h-14 flex items-center justify-between gap-4">
         <Link href="/" className="flex items-center gap-2 shrink-0">
+          {christmas && <ChristmasTree className="-ml-0.5" />}
           <span className="w-2.5 h-2.5 rounded-full bg-blue-500 animate-pulse-dot" />
           <span className="font-sans font-extrabold text-[20px] tracking-tight"
             style={{ background:"linear-gradient(135deg,#2563EB,#4F46E5)", WebkitBackgroundClip:"text", WebkitTextFillColor:"transparent" }}>LFT</span>

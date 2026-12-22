@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import "./globals.css"
 import { Navbar } from "@/components/layout/Navbar"
+import { SeasonalDecor } from "@/components/seasonal/SeasonalDecor"
 import { Footer } from "@/components/layout/Footer"
 import { MarketTicker } from "@/components/market/MarketTicker"
 import SessionProviderWrapper from "@/components/providers/SessionProviderWrapper"
@@ -56,6 +57,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
              we took in exchange for keeping one URL per page. */}
         <LangProvider>
         <SessionProviderWrapper>
+          <SeasonalDecor />
           <Navbar />
           <MarketTicker />
           <main style={{ flex: 1, color: "var(--fg)" }}>{children}</main>
