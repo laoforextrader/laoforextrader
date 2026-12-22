@@ -5,6 +5,7 @@ import { summarizeDailyUpdate } from "@/lib/news/summarize"
 import { broadcastLineMessages, lineConfigured } from "@/lib/broadcast/line"
 import { sendAdminTelegram, escapeHtml } from "@/lib/alertAdmin"
 import { cronAuthorized } from "@/lib/cronAuth"
+import { checkEaHeartbeat } from "@/lib/eaHeartbeat"
 
 // Major-pair currencies + gold (XAU). Country codes that map to these.
 const MAJOR_COUNTRIES = new Set(["US", "EU", "GB", "UK", "JP", "CH", "AU", "CA", "NZ"])
@@ -174,10 +175,20 @@ async function handle(req: Request) {
       lineStatus = summary.hasHighImpact ? "high-impact-but-not-tier1" : "no-high-impact"
     }
 
+    // Rides this cron because Vercel's cron allowance is spent on this route
+    // and an EA going quiet needs noticing daily, not never. Swallowed on
+    // purpose: the news run has already succeeded by here, and a watchdog
+    // must not be able to turn that into a 500.
+    let eaHeartbeat: Awaited<ReturnType<typeof checkEaHeartbeat>> | null = null
+    try {
+      eaHeartbeat = await checkEaHeartbeat()
+    } catch {}
+
     return NextResponse.json({
       ok: true,
       date,
       docId,
+      eaHeartbeat,
       eventsCount: calendar.length,
       newsCount: news.length,
       hasHighImpact: !!summary.hasHighImpact,

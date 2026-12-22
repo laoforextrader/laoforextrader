@@ -41,7 +41,20 @@ export async function POST(req: NextRequest) {
   const expected = process.env.TELEGRAM_WEBHOOK_SECRET
   if (expected) {
     const got = req.headers.get("x-telegram-bot-api-secret-token")
-    if (got !== expected) return ok()
+    if (got !== expected) {
+      // Still a 200 — Telegram must not retry a request we will never accept.
+      // But a silent drop is how a mistyped secret turns into "admin replies
+      // just stop working" with nothing anywhere to show for it. Say so.
+      console.warn(
+        "[telegram] dropped update: secret mismatch (header %s). " +
+        "If admin replies stopped reaching visitors, re-register the webhook: " +
+        "node scripts/set-telegram-webhook.mjs",
+        got ? "present but wrong" : "missing",
+      )
+      return ok()
+    }
+  } else {
+    console.warn("[telegram] TELEGRAM_WEBHOOK_SECRET is unset — webhook is unauthenticated")
   }
 
   const update = await req.json().catch(() => null)
