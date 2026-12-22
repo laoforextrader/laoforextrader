@@ -59,7 +59,10 @@ export function Sidebar({ brokers = [], brokerNews = [], tradingNews = [] }: Pro
         <section>
           <SideHead title="ໂບຣກເກີແນະນຳ" href="/broker" hrefLabel="ທັງໝົດ" />
           <ul className="m-0 list-none divide-y divide-bk-line overflow-hidden rounded-bk border border-bk-line p-0">
-            {brokers.slice(0, 5).map((b, i) => {
+            {/* No slice here. A second, hidden limit is how the old
+                featuredBrokers [0...6] made broker seven vanish with no
+                error: the page asks for the count it wants, this renders it. */}
+            {brokers.map((b, i) => {
               const slug = b.slug?.current ?? ""
               const rating = b.rating
               const logo = b.logo?.asset?.url as string | undefined
