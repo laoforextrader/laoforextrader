@@ -28,6 +28,7 @@ import {
   laoDepositState,
   LAO_DEPOSIT_SHORT,
   LAO_DEPOSIT_OK,
+  laoDepositLine,
   registerHref,
   gradeColor,
   gradeInk,
@@ -63,9 +64,10 @@ export default function BrokerCTA({ broker, name, slug, fallbackRegisterUrl }: P
         { label: 'Spread ຈາກ', value: spreadLabel(broker) },
         { label: 'Leverage', value: broker.maxLeverage ?? null },
         {
-          label: 'ຝາກຜ່ານທະນາຄານລາວ',
-          value: LAO_DEPOSIT_SHORT[laoDepositState(broker)],
-          strong: LAO_DEPOSIT_OK[laoDepositState(broker)],
+          label:
+            laoDepositLine(broker).tone === 'crypto' ? 'ຊ່ອງທາງຝາກ' : 'ຝາກຜ່ານທະນາຄານລາວ',
+          value: laoDepositLine(broker).text,
+          strong: laoDepositLine(broker).tone !== 'none',
         },
       ]
     : []

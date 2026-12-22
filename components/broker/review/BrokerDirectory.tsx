@@ -27,6 +27,8 @@ import {
   laoDepositState,
   LAO_DEPOSIT_SHORT,
   LAO_DEPOSIT_OK,
+  laoDepositLine,
+  DEPOSIT_TONE_CLASS,
   registerHref,
   sortBrokers,
   gradeColor,
@@ -236,6 +238,7 @@ function BrokerRow({
   const slug = broker.slug?.current ?? ""
   const licenses = licensesOf(broker)
   const lao = laoDepositState(broker)
+  const depositLine = laoDepositLine(broker)
   const register = registerHref(broker)
   const logo = broker.logo?.asset?.url as string | undefined
   const rating = broker.rating ?? 0
@@ -310,9 +313,7 @@ function BrokerRow({
             <span>·</span>
             <span className="font-mono">{broker.maxLeverage ?? "—"}</span>
             <span>·</span>
-            <span className={LAO_DEPOSIT_OK[lao] ? "font-semibold text-ok-ink dark:text-ok" : ""}>
-              {LAO_DEPOSIT_SHORT[lao]}
-            </span>
+            <span className={DEPOSIT_TONE_CLASS[depositLine.tone]}>{depositLine.text}</span>
             {/* Spread only earns a slot once there is a tested number for it */}
             {spread && (
               <>

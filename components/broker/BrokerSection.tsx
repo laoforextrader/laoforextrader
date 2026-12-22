@@ -20,6 +20,9 @@ import {
   laoDepositState,
   LAO_DEPOSIT_SHORT,
   LAO_DEPOSIT_OK,
+  laoDepositLine,
+  DEPOSIT_TONE_CLASS,
+  type DepositTone,
   registerHref,
   gradeColor,
   gradeInk,
@@ -54,13 +57,18 @@ export function BrokerSection({ brokers }: Props) {
             const rating = b.rating
             const logo = b.logo?.asset?.url as string | undefined
             const register = registerHref(b)
-            const lao = laoDepositState(b)
+            const depositLine = laoDepositLine(b)
 
-            const rows: { label: string; value: string | null; strong?: boolean }[] = [
+            const rows: { label: string; value: string | null; strong?: boolean; tone?: DepositTone }[] = [
               { label: "ຝາກຂັ້ນຕ່ຳ", value: minDepositLabel(b) },
               { label: "Spread ຈາກ", value: spreadLabel(b) },
               { label: "Leverage", value: b.maxLeverage ?? null },
-              { label: "ທະນາຄານລາວ", value: LAO_DEPOSIT_SHORT[lao], strong: LAO_DEPOSIT_OK[lao] },
+              //  ຫົວຂໍ້ປ່ຽນຕາມຄຳຕອບ: ຖາມເລື່ອງທະນາຄານລາວແລ້ວຕອບວ່າ crypto ຈະອ່ານບໍ່ເຂົ້າໃຈ
+              {
+                label: depositLine.tone === "crypto" ? "ຊ່ອງທາງຝາກ" : "ທະນາຄານລາວ",
+                value: depositLine.text,
+                tone: depositLine.tone,
+              },
             ]
 
             return (
@@ -127,9 +135,11 @@ export function BrokerSection({ brokers }: Props) {
                         className={`m-0 mt-1 truncate font-mono text-[15px] font-bold tracking-[-0.02em] ${
                           r.value === null
                             ? "text-bk-muted"
-                            : r.strong
-                              ? "text-ok-ink dark:text-ok"
-                              : "text-bk-ink"
+                            : r.tone
+                              ? DEPOSIT_TONE_CLASS[r.tone] || "text-bk-ink"
+                              : r.strong
+                                ? "text-ok-ink dark:text-ok"
+                                : "text-bk-ink"
                         }`}
                       >
                         {r.value ?? "—"}

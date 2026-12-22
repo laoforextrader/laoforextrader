@@ -15,6 +15,7 @@ import {
   faqOf,
   laoDepositState,
   LAO_DEPOSIT_OK,
+  hasCryptoDeposit,
   licensesOf,
   minDepositLabel,
   registerHref,
@@ -42,6 +43,26 @@ import { formatDate } from "@/lib/utils"
 
 const H2 = "m-0 text-[26px] font-bold leading-tight tracking-[-0.025em] text-bk-ink sm:text-[30px]"
 const CARD = "rounded-bk border border-bk-line"
+
+/**
+ * How big a figure in the key-facts grid is allowed to be.
+ *
+ * The grid was built for figures — $0, 1:5000, 8 point — and 26px is right
+ * for those: they are the reason the grid exists and they should be readable
+ * at a glance. But the size was fixed, so a broker whose commission is a
+ * sentence rather than a number got that sentence set at 26px, overflowing its
+ * card and pushing the row to several times the height of its neighbours.
+ *
+ * Length decides instead. Figures keep the display size; a phrase drops to a
+ * size a phrase is meant to be read at; prose drops again to body size. The
+ * card stops being a billboard for text that was never a headline.
+ */
+function factSize(value: string): string {
+  const n = value.length
+  if (n <= 16) return "text-[17px] leading-tight sm:text-[22px] md:text-[26px]"
+  if (n <= 34) return "text-[15px] leading-snug sm:text-[16px] md:text-[18px]"
+  return "text-[13px] font-semibold leading-relaxed sm:text-[14px]"
+}
 
 export default function BrokerReview({
   broker,
@@ -251,7 +272,9 @@ export default function BrokerReview({
                   {f.label}
                 </div>
                 {f.value ? (
-                  <div className="font-mono text-[17px] font-bold leading-tight tracking-[-0.03em] text-bk-ink sm:text-[22px] md:text-[26px]">
+                  <div
+                    className={`font-mono font-bold tracking-[-0.03em] text-bk-ink ${factSize(f.value)}`}
+                  >
                     {f.value}
                   </div>
                 ) : (
@@ -508,16 +531,26 @@ export default function BrokerReview({
             Lao reader came for, and hiding it from whoever fills the doc too. */}
         <section className="mt-12">
           <h2 className={`${H2} mb-2`}>ການຝາກ-ຖອນເງິນ ສຳລັບຄົນລາວ</h2>
+          {/* Same rule as the broker rows: when there is no Lao bank route,
+              say what the reader CAN do instead of stopping at what they
+              cannot. Amber, not green — crypto is a different errand from a
+              bank transfer — and only when the broker actually takes it. */}
           <p
             className={`mb-4 text-[15px] leading-relaxed ${
-              LAO_DEPOSIT_OK[lao] ? "font-semibold text-ok-ink dark:text-ok" : "text-bk-muted"
+              LAO_DEPOSIT_OK[lao]
+                ? "font-semibold text-ok-ink dark:text-ok"
+                : hasCryptoDeposit(broker)
+                  ? "font-semibold text-warn-ink dark:text-warn"
+                  : "text-bk-muted"
             }`}
           >
             {lao === "full"
               ? "ຝາກ-ຖອນຜ່ານທະນາຄານລາວເປັນເງິນກີບໄດ້"
               : lao === "partial"
                 ? "ຝາກ-ຖອນຜ່ານທະນາຄານລາວໄດ້ ແຕ່ເປັນສະກຸນ USD"
-                : "ຍັງບໍ່ຮອງຮັບການຝາກ-ຖອນຜ່ານທະນາຄານລາວໂດຍກົງ"}
+                : hasCryptoDeposit(broker)
+                  ? "ຝາກ-ຖອນຜ່ານ crypto currency (USDT) ໄດ້ — ບໍ່ຜ່ານທະນາຄານລາວໂດຍກົງ"
+                  : "ຍັງບໍ່ຮອງຮັບການຝາກ-ຖອນຜ່ານທະນາຄານລາວໂດຍກົງ"}
           </p>
 
           {/*  ຂັ້ນຕ່ຳຂອງບັນຊີລາວ — ຕົວເລກທີ່ເຈົ້າຂອງຢືນຢັນ 4 ທັນວາ 2026.

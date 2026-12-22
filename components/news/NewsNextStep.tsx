@@ -43,6 +43,7 @@ import {
   sortBrokers,
   laoDepositState,
   LAO_DEPOSIT_SHORT,
+  laoDepositLine,
 } from "@/lib/broker"
 import { ArrowIcon, btnSolid, btnOutline } from "@/components/broker/review/BrokerBits"
 import { TrackedBrokerLink } from "@/components/broker/TrackedBrokerLink"
@@ -281,7 +282,7 @@ function BrokerCard({
             {[
               minDepositLabel(broker) ? `ຝາກຂັ້ນຕ່ຳ ${minDepositLabel(broker)}` : null,
               broker.maxLeverage,
-              LAO_DEPOSIT_SHORT[lao],
+              laoDepositLine(broker).text,
             ]
               .filter(Boolean)
               .join(" · ")}

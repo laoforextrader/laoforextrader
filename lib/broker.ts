@@ -272,6 +272,42 @@ export const LAO_DEPOSIT_SHORT: Record<LaoDepositState, string> = {
   none: "ບໍ່ຮອງຮັບກີບ",
 }
 
+/** Whether a Lao reader can fund this account with crypto. */
+export function hasCryptoDeposit(broker: Broker): boolean {
+  return depositMethodsOf(broker).some((m) =>
+    /crypto|usdt|usdc|bitcoin|btc/i.test(`${m.name ?? ""} ${m.currency ?? ""}`),
+  )
+}
+
+/**
+ * The deposit line for a broker row: what it says, and how it should look.
+ *
+ * "ບໍ່ຮອງຮັບກີບ" is true but it is a dead end — it tells a Lao reader what
+ * they cannot do and stops there, which is the moment they close the row.
+ * When the broker takes crypto, the useful sentence is the way in, so that
+ * is what the row says, in amber: not the green of a Lao bank transfer,
+ * because it is a different errand, but not a strikethrough either.
+ *
+ * It is read off the deposit methods rather than hard-coded against the
+ * "none" state, so a broker that genuinely has no route for a Lao reader
+ * still says so plainly instead of being promised a wallet it does not take.
+ */
+export type DepositTone = "ok" | "crypto" | "none"
+
+export function laoDepositLine(broker: Broker): { text: string; tone: DepositTone } {
+  const state = laoDepositState(broker)
+  if (LAO_DEPOSIT_OK[state]) return { text: LAO_DEPOSIT_SHORT[state], tone: "ok" }
+  if (hasCryptoDeposit(broker)) return { text: "ຝາກ crypto ໄດ້", tone: "crypto" }
+  return { text: LAO_DEPOSIT_SHORT[state], tone: "none" }
+}
+
+/** Matching classes, so every row that shows the line colours it the same way. */
+export const DEPOSIT_TONE_CLASS: Record<DepositTone, string> = {
+  ok: "font-semibold text-ok-ink dark:text-ok",
+  crypto: "font-semibold text-warn-ink dark:text-warn",
+  none: "",
+}
+
 /**
  * Where a "ສະໝັກ" button should point. `registerUrl` is the affiliate link;
  * `affiliateUrl` is the plain homepage. Falling back to `website` keeps a
